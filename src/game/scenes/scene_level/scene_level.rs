@@ -329,6 +329,12 @@ impl<'texture_creator> Scene<'texture_creator> for SceneLevel<'texture_creator> 
                 self.simulation.clear_diff();
 
                 self.simulation_tick();
+
+                if self.state.paused {
+                    self.state.simulation_clock_offset_musec +=
+                        self.state.tick_duration_musec as i64;
+                }
+
                 self.pause_tick_scheduled = false;
             }
 
