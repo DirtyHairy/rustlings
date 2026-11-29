@@ -171,12 +171,12 @@ impl<'texture_creator> SceneBriefing<'texture_creator> {
     where
         U: RenderTarget,
     {
-        let mut text_grid = TextGrid::new(WIDTH, HEIGHT);
+        let mut text_grid = TextGrid::new(WIDTH, HEIGHT, game_data, texture_creator)?;
         self.write_briefing(&mut text_grid);
 
         with_texture_canvas(canvas, &mut self.texture_screen, |canvas| {
             draw_background(BACKGROUND_START, game_data, texture_creator, canvas)?;
-            text_grid.render(game_data, texture_creator, canvas)?;
+            text_grid.render(canvas)?;
 
             Ok(())
         })
@@ -365,8 +365,8 @@ impl<'texture_creator> Scene<'texture_creator> for SceneBriefing<'texture_creato
             LEVEL_WIDTH,
             LEVEL_HEIGHT,
             geometry::Rect {
-                x: preview_x,
-                y: preview_y,
+                x: preview_x as i32,
+                y: preview_y as i32,
                 width: level_width_scaled,
                 height: level_height_scaled,
             },

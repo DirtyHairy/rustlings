@@ -153,7 +153,7 @@ impl<'texture_creator> SceneMainScreen<'texture_creator> {
 
         let atlas = atlas_builder.build(&MENU_SCREEN_PALETTE, texture_creator)?;
 
-        let mut text_grid = TextGrid::new(WIDTH, HEIGHT);
+        let mut text_grid = TextGrid::new(WIDTH, HEIGHT, &self.game_data, texture_creator)?;
         text_grid.write(8, 17, "(C)MCMXCI Psygnosis Ltd");
         text_grid.write(11, 18, "A DMA Design Game");
 
@@ -178,7 +178,7 @@ impl<'texture_creator> SceneMainScreen<'texture_creator> {
                 atlas.blit(canvas, index_signs, x, y, i, false, false)?;
             }
 
-            text_grid.render(&self.game_data, texture_creator, canvas)?;
+            text_grid.render(canvas)?;
 
             Ok(())
         })?;

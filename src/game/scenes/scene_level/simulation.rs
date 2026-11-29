@@ -7,6 +7,7 @@ use rustlings::game_data::{
 };
 
 use crate::{
+    geometry::Rect,
     scenes::common::{BRICK_COLOR, BRICK_LINE_WIDTH, DIG_LINE_WIDTH, TerrainDiff, TerrainDiffKind},
     state::{
         Activity, ActivityStateBuilding, ActivityStateDigging, ActivityStateFalling, BlockField,
@@ -1256,15 +1257,20 @@ impl<'a> Terrain<'a> {
     fn block_field_overlaps(&self, x: i32, y: i32) -> bool {
         let terrain_width = self.width();
 
-        let Some((x_left, x_right, y_top, y_bottom)) = self.block_field_bounds(x, y) else {
+        let Some(Rect {
+            x,
+            y,
+            width,
+            height,
+        }) = self.block_field_bounds(x, y)
+        else {
             return false;
         };
 
-        for iy in y_top..y_bottom {
-            let extend_start = iy as usize * terrain_width as usize + x_left as usize;
-            let extend_end = iy as usize * terrain_width as usize + x_right as usize;
+        for iy in y..y + height as i32 {
+            let extend_start = iy as usize * terrain_width as usize + x as usize;
 
-            if self.map[extend_start..extend_end]
+            if self.map[extend_start..extend_start + width as usize]
                 .iter()
                 .any(|t| t.block_field() != BlockField::None)
             {
@@ -1278,17 +1284,24 @@ impl<'a> Terrain<'a> {
     fn clear_block_field(&mut self, x: i32, y: i32) {
         let terrain_width = self.width();
 
-        let Some((x_left, x_right, y_top, y_bottom)) = self.block_field_bounds(x, y) else {
+        let Some(Rect {
+            x,
+            y,
+            width,
+            height,
+        }) = self.block_field_bounds(x, y)
+        else {
             return;
         };
 
-        for iy in y_top..y_bottom {
-            let extend_start = iy as usize * terrain_width as usize + x_left as usize;
-            let extend_end = iy as usize * terrain_width as usize + x_right as usize;
+        for iy in y..y + height as i32 {
+            let extend_start = iy as usize * terrain_width as usize + x as usize;
 
-            self.map[extend_start..extend_end].iter_mut().for_each(|t| {
-                t.set_block_field(BlockField::None);
-            });
+            self.map[extend_start..extend_start + width as usize]
+                .iter_mut()
+                .for_each(|t| {
+                    t.set_block_field(BlockField::None);
+                });
         }
     }
 
@@ -1324,53 +1337,36 @@ impl<'a> Terrain<'a> {
         self.map[y as usize * terrain_width as usize + x as usize].set_block_field(block_field);
     }
 
-    fn block_field_bounds(&self, x: i32, y: i32) -> Option<(u32, u32, u32, u32)> {
-        let terrain_width = self.width();
-        let terrain_height = self.height();
-
-        let x_left = ((x - 4) & !0x03).max(0);
-        let x_right = ((x + 8) & !0x03).min(terrain_width as i32);
-
-        if x_right < 0 || x_left >= terrain_width as i32 {
-            return None;
-        }
-
-        let y_top = ((y - 6) & !0x03).max(0);
-        let y_bottom = ((y + 6) & !0x03).min(terrain_height as i32);
-
-        if y_bottom < 0 || y_top >= terrain_height as i32 {
-            return None;
-        }
-
-        Some((x_left as u32, x_right as u32, y_top as u32, y_bottom as u32))
+    fn block_field_bounds(&self, x: i32, y: i32) -> Option<Rect> {
+        Rect::new((x - 4) & !0x03, (y - 6) & !0x03, 12, 12).intersect(&Rect::new(
+            0,
+            0,
+            self.width(),
+            self.height(),
+        ))
     }
 
     fn apply_mask(&mut self, x: i32, y: i32, sprite: MaskSprite, frame: usize) {
         let sprite = &self.mask_sprites[sprite as usize];
 
-        let terrain_width = self.width();
-        let terrain_height = self.height();
-
-        if x + (sprite.width as i32) < 0
-            || x >= terrain_width as i32
-            || y + (sprite.height as i32) < 0
-            || y >= terrain_height as i32
-        {
+        let Some(bounds) = Rect::new(x, y, sprite.width, sprite.height).intersect(&Rect::new(
+            0,
+            0,
+            self.width(),
+            self.height(),
+        )) else {
             return;
-        }
+        };
 
-        let x_eff = x.max(0) as u32;
-        let y_eff = y.max(0) as u32;
-        let offset_x = (x_eff as i32 - x) as u32;
-        let offset_y = (y_eff as i32 - y) as u32;
-        let width_eff = (x + sprite.width as i32).min(terrain_width as i32) as u32 - x_eff;
-        let height_eff = (y + sprite.height as i32).min(terrain_height as i32) as u32 - y_eff;
+        let offset_x = (bounds.x - x) as u32;
+        let offset_y = (bounds.y - y) as u32;
         let frame = &sprite.frames[frame];
 
-        for iy in 0..height_eff {
-            for ix in 0..width_eff {
+        for iy in 0..bounds.height {
+            for ix in 0..bounds.width {
                 if frame.transparency[((offset_y + iy) * sprite.width + offset_x + ix) as usize] {
-                    let index = ((y_eff + iy) * terrain_width + x_eff + ix) as usize;
+                    let index =
+                        ((bounds.y as u32 + iy) * self.width() + bounds.x as u32 + ix) as usize;
 
                     self.map[index].set_solid(false);
                     self.bitmap.data[index] = 0;

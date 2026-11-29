@@ -130,8 +130,8 @@ impl<'texture_creator> Renderer<'texture_creator> {
             LEVEL_WIDTH,
             LEVEL_HEIGHT,
             Rect::new(
-                MINIMAP_VIEW_X,
-                SKILL_PANEL_Y + MINIMAP_VIEW_Y,
+                MINIMAP_VIEW_X as i32,
+                (SKILL_PANEL_Y + MINIMAP_VIEW_Y) as i32,
                 MINIMAP_VIEW_WIDTH,
                 MINIMAP_VIEW_HEIGHT,
             ),

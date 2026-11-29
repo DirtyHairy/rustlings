@@ -192,14 +192,14 @@ impl<'texture_creator> RenderState<'texture_creator> {
             self.layout.scene.height = height;
             self.layout.scene.width = width.round() as u32;
             self.layout.scene.y = 0;
-            self.layout.scene.x = ((w - width) / 2.).round() as u32;
+            self.layout.scene.x = ((w - width) / 2.).round() as i32;
         } else {
             let height = h_scene * w / w_scene;
 
             self.layout.scene.width = width;
             self.layout.scene.height = height.round() as u32;
             self.layout.scene.x = 0;
-            self.layout.scene.y = ((h - height) / 2.).round() as u32;
+            self.layout.scene.y = ((h - height) / 2.).round() as i32;
         }
     }
 
@@ -211,8 +211,8 @@ impl<'texture_creator> RenderState<'texture_creator> {
 
         for layer in &mut self.layers {
             let dest = geometry::Rect {
-                x: self.layout.scene.x + (layer.destination.x as f32 * scale_x).round() as u32,
-                y: self.layout.scene.y + (layer.destination.y as f32 * scale_y).round() as u32,
+                x: self.layout.scene.x + (layer.destination.x as f32 * scale_x).round() as i32,
+                y: self.layout.scene.y + (layer.destination.y as f32 * scale_y).round() as i32,
                 width: (layer.destination.width as f32 * scale_x).round() as u32,
                 height: (layer.destination.height as f32 * scale_y).round() as u32,
             };

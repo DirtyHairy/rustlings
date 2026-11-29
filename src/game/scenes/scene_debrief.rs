@@ -95,12 +95,12 @@ impl<'texture_creator> SceneDebrief<'texture_creator> {
     where
         U: RenderTarget,
     {
-        let mut text_grid = TextGrid::new(WIDTH, HEIGHT);
+        let mut text_grid = TextGrid::new(WIDTH, HEIGHT, game_data, texture_creator)?;
         self.write_debrief(&mut text_grid);
 
         with_texture_canvas(canvas, &mut self.texture_screen, |canvas| {
             draw_background(0, game_data, texture_creator, canvas)?;
-            text_grid.render(game_data, texture_creator, canvas)?;
+            text_grid.render(canvas)?;
 
             Ok(())
         })

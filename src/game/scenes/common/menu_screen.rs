@@ -1,87 +1,13 @@
 use anyhow::Result;
 use rustlings::{
-    game_data::{
-        GameData,
-        file::{main::resolve_main_font_index, palette::MENU_SCREEN_PALETTE},
-    },
-    sdl::{SDLSprite, texture_from_bitmap},
+    game_data::{GameData, file::palette::MENU_SCREEN_PALETTE},
+    sdl::texture_from_bitmap,
 };
 use sdl3::{
     pixels::Color,
-    rect::Rect,
+    rect::Rect as SdlRect,
     render::{Canvas, RenderTarget, TextureCreator},
 };
-
-pub struct TextGrid {
-    width: u32,
-    height: u32,
-    data: Vec<u8>,
-}
-
-impl TextGrid {
-    pub fn new(width_px: u32, height_px: u32) -> Self {
-        let width = width_px / 16;
-        let height = height_px / 16;
-
-        let data: Vec<u8> = vec![255; (width * height) as usize];
-
-        Self {
-            width,
-            height,
-            data,
-        }
-    }
-
-    pub fn write(&mut self, x: u32, y: u32, text: &str) {
-        if y >= self.height {
-            return;
-        }
-
-        let offset = (y * self.width) as usize;
-
-        for (i, c) in text.chars().enumerate() {
-            if x + i as u32 >= self.width {
-                return;
-            }
-
-            self.data[offset + x as usize + i] = if c == ' ' {
-                255
-            } else {
-                resolve_main_font_index(c) as u8
-            };
-        }
-    }
-
-    pub fn render<T, U: RenderTarget>(
-        &self,
-        game_data: &GameData,
-        texture_creator: &TextureCreator<T>,
-        canvas: &mut Canvas<U>,
-    ) -> Result<()> {
-        let font_sprite =
-            SDLSprite::from_sprite(&game_data.font_main, &MENU_SCREEN_PALETTE, texture_creator)?;
-
-        for y in 0..self.height {
-            for x in 0..self.width {
-                let index = self.data[(y * self.width + x) as usize];
-
-                if index < 255 {
-                    font_sprite.blit(
-                        canvas,
-                        x as i32 * 16,
-                        y as i32 * 16,
-                        index as usize,
-                        1,
-                        false,
-                        false,
-                    )?;
-                }
-            }
-        }
-
-        Ok(())
-    }
-}
 
 pub fn draw_background<T, U: RenderTarget>(
     y: u32,
@@ -112,7 +38,7 @@ pub fn draw_background<T, U: RenderTarget>(
             canvas.copy(
                 &texture_background,
                 None,
-                Rect::new(x, y, bg_width, bh_height),
+                SdlRect::new(x, y, bg_width, bh_height),
             )?;
 
             x += bg_width as i32;
