@@ -109,17 +109,12 @@ impl<'texture_creator> SceneCodeEntry<'texture_creator> {
         }
 
         if self.state.code_entered_musec.is_some() {
-            let code: String = self.state.code.iter().collect();
-
-            if let Ok(decoded) = LevelCode::decode(&code) {
-                let (rating, index) = decode_level_index(decoded.index);
+            if self.state.code_ok {
+                let (rating, index) = decode_level_index(self.global_state.current_level);
 
                 self.text_grid
                     .write(10, 11, &format!("Code for Level {}", index));
                 self.text_grid.write(12, 13, &format!("Rating {}", rating));
-
-                self.global_state.current_level = decoded.index;
-                self.global_state.code_salt = decoded.salt;
             } else {
                 self.text_grid.write(12, 11, "Incorrect Code");
             }
@@ -141,6 +136,17 @@ impl<'texture_creator> SceneCodeEntry<'texture_creator> {
     }
 
     fn enter(&mut self) {
+        let code: String = self.state.code.iter().collect();
+
+        if let Ok(decoded) = LevelCode::decode(&code) {
+            self.state.code_ok = true;
+
+            self.global_state.current_level = decoded.index;
+            self.global_state.code_salt = decoded.salt;
+        } else {
+            self.state.code_ok = false;
+        }
+
         self.state.code_entered_musec = Some(self.state.clock_musec);
     }
 }

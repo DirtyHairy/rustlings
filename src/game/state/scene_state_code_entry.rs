@@ -9,4 +9,5 @@ pub struct SceneStateCodeEntry {
     pub cursor_start_musec: u64,
 
     pub code_entered_musec: Option<u64>,
+    pub code_ok: bool,
 }
