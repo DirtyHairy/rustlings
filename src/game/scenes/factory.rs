@@ -9,7 +9,10 @@ use sdl3::{
 
 use crate::{
     scene::Scene,
-    scenes::{SceneBriefing, SceneDebrief, SceneLevel, SceneMainScreen},
+    scenes::{
+        scene_briefing::SceneBriefing, scene_code_entry::SceneCodeEntry,
+        scene_debrief::SceneDebrief, scene_level::SceneLevel, scene_main_screen::SceneMainScreen,
+    },
     state::{self, GameState},
     timing::RenderConfiguration,
 };
@@ -50,6 +53,12 @@ pub fn create_scene<'texture_creator, T>(
             state,
             render_configuration,
             canvas,
+            texture_creator,
+        )?)),
+        state::Scene::CodeEntry(state) => Ok(Box::new(SceneCodeEntry::new(
+            game_data,
+            game_state.global,
+            state,
             texture_creator,
         )?)),
     }

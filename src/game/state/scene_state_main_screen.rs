@@ -1,6 +1,7 @@
 #[derive(Clone, PartialEq)]
 pub enum ChoiceMainScreen {
     Play,
+    EnterCode,
     Quit,
 }
 

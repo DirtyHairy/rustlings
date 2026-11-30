@@ -251,6 +251,13 @@ impl<'texture_creator> Scene<'texture_creator> for SceneMainScreen<'texture_crea
                 self.redraw.insert(Redraw::DIFFICULTY);
             }
             SceneEvent::KeyDown {
+                keycode: Keycode::F2,
+                ..
+            } => {
+                self.state.choice = Some(ChoiceMainScreen::EnterCode);
+                self.fade_controller.start_fadeout();
+            }
+            SceneEvent::KeyDown {
                 keycode: Keycode::F3,
                 ..
             } => {
@@ -390,6 +397,10 @@ impl<'texture_creator> Scene<'texture_creator> for SceneMainScreen<'texture_crea
             Some(ChoiceMainScreen::Play) if self.fade_controller.fadeout_done() => GameState {
                 global: self.global_state,
                 scene: state::Scene::Briefing(None),
+            },
+            Some(ChoiceMainScreen::EnterCode) if self.fade_controller.fadeout_done() => GameState {
+                global: self.global_state,
+                scene: state::Scene::CodeEntry(None),
             },
             _ => GameState {
                 global: self.global_state,

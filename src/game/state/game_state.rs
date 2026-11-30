@@ -2,7 +2,8 @@ use rustlings::game_data::DifficultyRating;
 use strum::{EnumCount, FromRepr};
 
 use crate::state::{
-    FadeState, SceneStateBriefing, SceneStateDebrief, SceneStateLevel, SceneStateMainScreen,
+    FadeState, SceneStateBriefing, SceneStateCodeEntry, SceneStateDebrief, SceneStateLevel,
+    SceneStateMainScreen,
 };
 
 #[derive(Clone)]
@@ -11,6 +12,7 @@ pub enum Scene {
     Level(Option<(FadeState, Box<SceneStateLevel>)>),
     Debrief(Option<(FadeState, SceneStateDebrief)>),
     MainScreen(Option<(FadeState, Box<SceneStateMainScreen>)>),
+    CodeEntry(Option<(FadeState, SceneStateCodeEntry)>),
 }
 
 #[derive(Clone, Default, PartialEq, EnumCount, FromRepr, Copy)]
@@ -18,7 +20,7 @@ pub enum AudioSetting {
     #[default]
     Music,
     None,
-    Fy,
+    Fx,
 }
 
 impl AudioSetting {

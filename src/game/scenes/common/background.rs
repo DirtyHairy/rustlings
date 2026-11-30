@@ -28,7 +28,7 @@ impl<'texture_creator> BackgroundRenderer<'texture_creator> {
         Ok(Self { texture_background })
     }
 
-    fn render<T: RenderTarget>(&self, y: u32, canvas: &mut Canvas<T>) -> Result<()> {
+    pub fn render<T: RenderTarget>(&self, y: u32, canvas: &mut Canvas<T>) -> Result<()> {
         let bg_width = self.texture_background.width();
         let bh_height = self.texture_background.height();
 
