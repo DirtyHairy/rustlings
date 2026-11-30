@@ -82,7 +82,7 @@ impl<'texture_creator> TextGrid<'texture_creator> {
             self.bounds = Some(Rect::new(x as i32, y as i32, 1, 1));
         }
 
-        // Yes, I know this does not handle spaces. No, there is no code path that uses this
+        // Yes, I know this does not handle spaces. No, there is no code path that calls this
         // with a space. No, I do not care.
         self.data[(x + y * self.width) as usize] = resolve_main_font_index(c) as u8 | 0x80;
     }
