@@ -30,6 +30,11 @@ pub enum SceneEvent {
         keymod: Mod,
         scancode: Scancode,
     },
+    KeyDownRepeat {
+        keycode: Keycode,
+        keymod: Mod,
+        scancode: Scancode,
+    },
     KeyUp {
         keycode: Keycode,
         scancode: Scancode,

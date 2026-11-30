@@ -6,7 +6,7 @@ use rustlings::{
     },
     sdl::SDLSprite,
 };
-use sdl3::render::{Canvas, RenderTarget, TextureCreator};
+use sdl3::render::{BlendMode, Canvas, RenderTarget, TextureCreator};
 
 use crate::geometry::Rect;
 
@@ -71,7 +71,23 @@ impl<'texture_creator> TextGrid<'texture_creator> {
         }
     }
 
-    pub fn render<T: RenderTarget>(&self, canvas: &mut Canvas<T>) -> Result<()> {
+    pub fn put_opaque(&mut self, x: u32, y: u32, c: char) {
+        if y >= self.height || x >= self.width {
+            return;
+        }
+
+        if let Some(bounds) = &mut self.bounds {
+            bounds.extend_to_include(&Rect::new(x as i32, y as i32, 1, 1));
+        } else {
+            self.bounds = Some(Rect::new(x as i32, y as i32, 1, 1));
+        }
+
+        // Yes, I know this does not handle spaces. No, there is no code path that uses this
+        // with a space. No, I do not care.
+        self.data[(x + y * self.width) as usize] = resolve_main_font_index(c) as u8 | 0x80;
+    }
+
+    pub fn render<T: RenderTarget>(&mut self, canvas: &mut Canvas<T>) -> Result<()> {
         let Some(bounds) = self
             .bounds
             .and_then(|b| b.intersect(&Rect::new(0, 0, self.width, self.height)))
@@ -84,11 +100,19 @@ impl<'texture_creator> TextGrid<'texture_creator> {
                 let index = self.data[(y * self.width as i32 + x) as usize];
 
                 if index < 255 {
+                    self.font_sprite
+                        .texture()
+                        .set_blend_mode(if index & 0x80 > 0 {
+                            BlendMode::None
+                        } else {
+                            BlendMode::Blend
+                        });
+
                     self.font_sprite.blit(
                         canvas,
                         x * 16,
                         y * 16,
-                        index as usize,
+                        (index & 0x7f) as usize,
                         1,
                         false,
                         false,

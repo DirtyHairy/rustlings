@@ -1,4 +1,3 @@
-use rustlings::game_data::DifficultyRating;
 use strum::{EnumCount, FromRepr};
 
 use crate::state::{
@@ -36,7 +35,6 @@ pub struct GameStateGlobal {
     pub last_time_remaining_seconds: u32,
     pub code_salt: u8,
 
-    pub difficulty: DifficultyRating,
     pub audio_setting: AudioSetting,
 }
 

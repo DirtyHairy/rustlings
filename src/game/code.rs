@@ -4,12 +4,13 @@ const SECRET: &[u8] = b"AJHLDHBBCJ";
 
 #[derive(Debug, PartialEq)]
 pub struct LevelCode {
-    index: usize,
-    percentage: u8,
-    salt: u8,
+    pub index: usize,
+    pub percentage: u8,
+    pub salt: u8,
 }
 
 impl LevelCode {
+    #[cfg(test)]
     pub fn new(index: usize, percentage: u8, salt: u8) -> Self {
         Self {
             index,
@@ -56,6 +57,7 @@ impl LevelCode {
         })
     }
 
+    #[cfg(test)]
     pub fn encode(&self) -> Result<String> {
         code_for_level(self.index, Some(self.percentage), Some(self.salt))
     }

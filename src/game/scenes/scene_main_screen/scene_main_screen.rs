@@ -3,7 +3,9 @@ use std::rc::Rc;
 use anyhow::{Result, anyhow};
 use bitflags::{Flags, bitflags};
 use rustlings::{
-    game_data::{GameData, LEVELS_PER_DIFFICULTY, file::palette::MENU_SCREEN_PALETTE},
+    game_data::{
+        GameData, LEVELS_PER_DIFFICULTY, decode_level_index, file::palette::MENU_SCREEN_PALETTE,
+    },
     sdl::{SdlAtlas, SdlAtlasBuilder, with_texture_canvas},
 };
 use sdl3::{
@@ -234,9 +236,8 @@ impl<'texture_creator> Scene<'texture_creator> for SceneMainScreen<'texture_crea
                 keycode: Keycode::Up,
                 ..
             } => {
-                self.global_state.difficulty = self.global_state.difficulty.next();
-                self.global_state.current_level =
-                    LEVELS_PER_DIFFICULTY * self.global_state.difficulty as usize;
+                let (rating, _) = decode_level_index(self.global_state.current_level);
+                self.global_state.current_level = LEVELS_PER_DIFFICULTY * rating.next() as usize;
 
                 self.redraw.insert(Redraw::DIFFICULTY);
             }
@@ -244,9 +245,9 @@ impl<'texture_creator> Scene<'texture_creator> for SceneMainScreen<'texture_crea
                 keycode: Keycode::Down,
                 ..
             } => {
-                self.global_state.difficulty = self.global_state.difficulty.previous();
+                let (rating, _) = decode_level_index(self.global_state.current_level);
                 self.global_state.current_level =
-                    LEVELS_PER_DIFFICULTY * self.global_state.difficulty as usize;
+                    LEVELS_PER_DIFFICULTY * rating.previous() as usize;
 
                 self.redraw.insert(Redraw::DIFFICULTY);
             }
@@ -336,12 +337,14 @@ impl<'texture_creator> Scene<'texture_creator> for SceneMainScreen<'texture_crea
             }
 
             if self.redraw.intersects(Redraw::DIFFICULTY) {
+                let (rating, _) = decode_level_index(self.global_state.current_level);
+
                 self.atlas.blit(
                     canvas,
                     self.atlas_index_difficulty,
                     0x1e6,
                     0x91,
-                    3 - self.global_state.difficulty as usize,
+                    3 - rating as usize,
                     false,
                     false,
                 )?;

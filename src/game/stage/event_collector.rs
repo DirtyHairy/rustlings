@@ -223,6 +223,17 @@ impl EventCollector {
                     }))
                 }
             },
+            Event::KeyDown {
+                keycode: Some(keycode),
+                keymod,
+                scancode: Some(scancode),
+                repeat: true,
+                ..
+            } => GameEvents::One(GameEvent::DispatchSceneEvent(SceneEvent::KeyDownRepeat {
+                keycode,
+                keymod,
+                scancode,
+            })),
 
             Event::KeyUp {
                 keycode: Some(keycode),

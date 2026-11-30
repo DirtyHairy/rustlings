@@ -1,7 +1,10 @@
 use std::rc::Rc;
 
 use anyhow::{Result, anyhow};
-use rustlings::{game_data::GameData, sdl::with_texture_canvas};
+use rustlings::{
+    game_data::{GameData, decode_level_index},
+    sdl::with_texture_canvas,
+};
 use sdl3::{
     keyboard::Keycode,
     pixels::PixelFormat,
@@ -10,18 +13,25 @@ use sdl3::{
 };
 
 use crate::{
+    code::LevelCode,
     geometry::Rect,
     scene::{CursorType, Scene, SceneEvent},
-    scenes::common::{BackgroundRenderer, FADEIN_MUSEC_MENU, FADEOUT_MUSEC_MENU, FadeController},
-    state::{
-        self, FadeState, GameState, GameStateGlobal, SceneCodeEntryState, SceneStateCodeEntry,
+    scenes::common::{
+        BackgroundRenderer, FADEIN_MUSEC_MENU, FADEOUT_MUSEC_MENU, FadeController, TextGrid,
     },
+    state::{self, CODE_LENGTH, FadeState, GameState, GameStateGlobal, SceneStateCodeEntry},
 };
 
 const WIDTH: u32 = 640;
 const HEIGHT: u32 = 350;
 
 const TEXTURE_ID_SCREEN: usize = 0;
+
+const CODE_X: u32 = 14;
+const CODE_Y: u32 = 9;
+
+const CURSOR_BLINK_INTERVAL_MUSEC: u64 = 350000;
+const WAIT_AFTER_ENTER_MUSEC: u64 = 1000000;
 
 pub struct SceneCodeEntry<'texture_creator> {
     clock_offset_musec: u64,
@@ -30,6 +40,7 @@ pub struct SceneCodeEntry<'texture_creator> {
     global_state: GameStateGlobal,
 
     background_renderer: BackgroundRenderer<'texture_creator>,
+    text_grid: TextGrid<'texture_creator>,
     fade_controller: FadeController,
     texture_screen: Texture<'texture_creator>,
 
@@ -51,9 +62,8 @@ impl<'texture_creator> SceneCodeEntry<'texture_creator> {
             None => (
                 None,
                 SceneStateCodeEntry {
-                    clock_musec: 0,
-                    state: SceneCodeEntryState::Entry,
-                    state_entered_musec: 0,
+                    code: [' '; CODE_LENGTH],
+                    ..Default::default()
                 },
             ),
         };
@@ -62,15 +72,74 @@ impl<'texture_creator> SceneCodeEntry<'texture_creator> {
         let fade_controller =
             FadeController::new(fade_state, FADEIN_MUSEC_MENU, FADEOUT_MUSEC_MENU);
 
+        let mut text_grid = TextGrid::new(WIDTH, HEIGHT, &game_data, texture_creator)?;
+        text_grid.write(14, 7, "Enter Code");
+
         Ok(Self {
             clock_offset_musec: scene_state.clock_musec,
             state: scene_state,
             global_state,
             background_renderer,
+            text_grid,
             fade_controller,
             texture_screen,
             dirty: true,
         })
+    }
+
+    fn update_text(&mut self) {
+        let cursor = self.state.code_entered_musec.is_none()
+            && (self
+                .state
+                .clock_musec
+                .saturating_sub(self.state.cursor_start_musec)
+                / CURSOR_BLINK_INTERVAL_MUSEC)
+                .is_multiple_of(2);
+
+        for (i, code_char) in self.state.code.into_iter().enumerate() {
+            let c = if cursor && self.state.cursor_pos == i {
+                '_'
+            } else if code_char == ' ' {
+                '.'
+            } else {
+                code_char
+            };
+
+            self.text_grid.put_opaque(CODE_X + i as u32, CODE_Y, c)
+        }
+    }
+
+    fn enter_char(&mut self, c: char) {
+        self.state.code[self.state.cursor_pos] = c;
+
+        self.state.cursor_pos = (self.state.cursor_pos + 1).min(self.state.code.len() - 1);
+        self.state.cursor_start_musec = self.state.clock_musec;
+    }
+
+    fn backspace(&mut self) {
+        self.state.code[self.state.cursor_pos] = ' ';
+
+        self.state.cursor_pos = self.state.cursor_pos.saturating_sub(1);
+        self.state.cursor_start_musec = self.state.clock_musec;
+    }
+
+    fn enter(&mut self) {
+        let code: String = self.state.code.iter().collect();
+
+        if let Ok(decoded) = LevelCode::decode(&code) {
+            let (rating, index) = decode_level_index(decoded.index);
+
+            self.text_grid
+                .write(10, 11, &format!("Code for Level {}", index));
+            self.text_grid.write(12, 13, &format!("Rating {}", rating));
+
+            self.global_state.current_level = decoded.index;
+            self.global_state.code_salt = decoded.salt;
+        } else {
+            self.text_grid.write(12, 11, "Incorrect Code");
+        }
+
+        self.state.code_entered_musec = Some(self.state.clock_musec);
     }
 }
 
@@ -100,23 +169,97 @@ impl<'texture_crator> Scene<'texture_crator> for SceneCodeEntry<'texture_crator>
     }
 
     fn dispatch_event(&mut self, event: SceneEvent) {
+        if self.state.code_entered_musec.is_some() {
+            return;
+        }
+
         match event {
             SceneEvent::KeyDown {
                 keycode: Keycode::Escape,
                 ..
             } => self.fade_controller.start_fadeout(),
+            SceneEvent::KeyDown { keycode, .. } | SceneEvent::KeyDownRepeat { keycode, .. }
+                if keycode as u8 >= b'a' && keycode as u8 <= b'z' =>
+            {
+                self.enter_char((keycode as u8 - 32) as char);
+                self.dirty = true;
+            }
+            SceneEvent::KeyDown {
+                keycode: Keycode::Backspace,
+                ..
+            }
+            | SceneEvent::KeyDownRepeat {
+                keycode: Keycode::Backspace,
+                ..
+            } => {
+                self.backspace();
+                self.dirty = true;
+            }
+            SceneEvent::KeyDown {
+                keycode: Keycode::KpEnter | Keycode::Return,
+                ..
+            } => {
+                self.enter();
+                self.dirty = true;
+            }
             _ => (),
         }
     }
 
-    fn tick(&mut self, _canvas: &mut sdl3::render::Canvas<Window>, clock_musec: u64) -> Result<()> {
+    fn tick(
+        &mut self,
+        _canvas: &mut sdl3::render::Canvas<Window>,
+        mut clock_musec: u64,
+    ) -> Result<()> {
         self.fade_controller.tick(clock_musec);
+
+        clock_musec = clock_musec.saturating_sub(self.clock_offset_musec);
+
+        let clock_old = self.state.clock_musec;
+        self.state.clock_musec = clock_musec;
+
+        if self.state.code_entered_musec.is_none()
+            && clock_old.saturating_sub(self.state.cursor_start_musec) / CURSOR_BLINK_INTERVAL_MUSEC
+                != self
+                    .state
+                    .clock_musec
+                    .saturating_sub(self.state.cursor_start_musec)
+                    / CURSOR_BLINK_INTERVAL_MUSEC
+        {
+            self.dirty = true;
+        }
+
+        if let Some(code_entered_musec) = self.state.code_entered_musec
+            && self.state.clock_musec.saturating_sub(code_entered_musec) >= WAIT_AFTER_ENTER_MUSEC
+        {
+            self.fade_controller.start_fadeout();
+        }
 
         Ok(())
     }
 
     fn next_tick_at_musec(&self) -> Option<u64> {
-        self.fade_controller.next_tick()
+        let next_tick_fade = self
+            .fade_controller
+            .next_tick()
+            .map(|tick| tick + self.clock_offset_musec);
+
+        let next_tick = if self.fade_controller.fadeout_started() {
+            None
+        } else if let Some(code_entered_musec) = self.state.code_entered_musec {
+            Some(code_entered_musec + WAIT_AFTER_ENTER_MUSEC)
+        } else {
+            Some(
+                self.state.cursor_start_musec
+                    + self
+                        .state
+                        .clock_musec
+                        .saturating_sub(self.state.cursor_start_musec)
+                        .next_multiple_of(CURSOR_BLINK_INTERVAL_MUSEC),
+            )
+        };
+
+        [next_tick_fade, next_tick].into_iter().flatten().min()
     }
 
     fn is_complete(&self) -> bool {
@@ -144,8 +287,11 @@ impl<'texture_crator> Scene<'texture_crator> for SceneCodeEntry<'texture_crator>
             return Ok(false);
         }
 
+        self.update_text();
+
         with_texture_canvas(canvas, &mut self.texture_screen, |canvas| {
             self.background_renderer.render(0, canvas)?;
+            self.text_grid.render(canvas)?;
 
             Ok(())
         })?;
