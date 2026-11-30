@@ -107,6 +107,23 @@ impl<'texture_creator> SceneCodeEntry<'texture_creator> {
 
             self.text_grid.put_opaque(CODE_X + i as u32, CODE_Y, c)
         }
+
+        if self.state.code_entered_musec.is_some() {
+            let code: String = self.state.code.iter().collect();
+
+            if let Ok(decoded) = LevelCode::decode(&code) {
+                let (rating, index) = decode_level_index(decoded.index);
+
+                self.text_grid
+                    .write(10, 11, &format!("Code for Level {}", index));
+                self.text_grid.write(12, 13, &format!("Rating {}", rating));
+
+                self.global_state.current_level = decoded.index;
+                self.global_state.code_salt = decoded.salt;
+            } else {
+                self.text_grid.write(12, 11, "Incorrect Code");
+            }
+        }
     }
 
     fn enter_char(&mut self, c: char) {
@@ -124,21 +141,6 @@ impl<'texture_creator> SceneCodeEntry<'texture_creator> {
     }
 
     fn enter(&mut self) {
-        let code: String = self.state.code.iter().collect();
-
-        if let Ok(decoded) = LevelCode::decode(&code) {
-            let (rating, index) = decode_level_index(decoded.index);
-
-            self.text_grid
-                .write(10, 11, &format!("Code for Level {}", index));
-            self.text_grid.write(12, 13, &format!("Rating {}", rating));
-
-            self.global_state.current_level = decoded.index;
-            self.global_state.code_salt = decoded.salt;
-        } else {
-            self.text_grid.write(12, 11, "Incorrect Code");
-        }
-
         self.state.code_entered_musec = Some(self.state.clock_musec);
     }
 }
@@ -213,7 +215,7 @@ impl<'texture_crator> Scene<'texture_crator> for SceneCodeEntry<'texture_crator>
     ) -> Result<()> {
         self.fade_controller.tick(clock_musec);
 
-        clock_musec = clock_musec.saturating_sub(self.clock_offset_musec);
+        clock_musec += self.clock_offset_musec;
 
         let clock_old = self.state.clock_musec;
         self.state.clock_musec = clock_musec;
@@ -259,7 +261,11 @@ impl<'texture_crator> Scene<'texture_crator> for SceneCodeEntry<'texture_crator>
             )
         };
 
-        [next_tick_fade, next_tick].into_iter().flatten().min()
+        [next_tick_fade, next_tick]
+            .into_iter()
+            .flatten()
+            .min()
+            .map(|tick| tick.saturating_sub(self.clock_offset_musec))
     }
 
     fn is_complete(&self) -> bool {
