@@ -22,8 +22,24 @@ env:
     Windows binaries require at least Windows 10 to run.
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag matches package version
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "rustlings") | .version')
+          if [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "::error::Tag '$GITHUB_REF_NAME' does not match package version '$version' in Cargo.toml"
+            exit 1
+          fi
+          echo "Tag '$GITHUB_REF_NAME' matches package version"
+
   build-macos:
     runs-on: macos-latest
+    needs: validate
     steps:
       - uses: actions/checkout@v4
 
@@ -60,6 +76,7 @@ jobs:
             arch: arm64
             platform: linux/arm64
     runs-on: ${{ matrix.runner }}
+    needs: validate
     steps:
       - uses: actions/checkout@v4
 
@@ -88,6 +105,7 @@ jobs:
 
   build-windows:
     runs-on: windows-latest
+    needs: validate
     steps:
       - uses: actions/checkout@v4
 
