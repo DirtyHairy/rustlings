@@ -12,7 +12,7 @@ use sdl3::{
     keyboard::Keycode,
     pixels::PixelFormat,
     render::{Canvas, Texture, TextureCreator},
-    sys::blendmode::SDL_BLENDMODE_NONE,
+    sys::blendmode::{SDL_BLENDMODE_BLEND, SDL_BLENDMODE_NONE},
     video::Window,
 };
 
@@ -97,8 +97,7 @@ impl<'texture_creator> SceneMainScreen<'texture_creator> {
             atlas_builder.add_sprite(&game_data.main_menu.audio_settings);
         let atlas_index_audio_signs = atlas_builder.add_sprite(&game_data.main_menu.signs);
 
-        let mut atlas = atlas_builder.build(&MENU_SCREEN_PALETTE, texture_creator)?;
-        atlas.apply_blend_mode(SDL_BLENDMODE_NONE);
+        let atlas = atlas_builder.build(&MENU_SCREEN_PALETTE, texture_creator)?;
 
         let scroller = Scroller::new(
             texture_creator,
@@ -339,6 +338,7 @@ impl<'texture_creator> Scene<'texture_creator> for SceneMainScreen<'texture_crea
             if self.redraw.intersects(Redraw::DIFFICULTY) {
                 let (rating, _) = decode_level_index(self.global_state.current_level);
 
+                self.atlas.apply_blend_mode(SDL_BLENDMODE_NONE);
                 self.atlas.blit(
                     canvas,
                     self.atlas_index_difficulty,
@@ -351,6 +351,7 @@ impl<'texture_creator> Scene<'texture_creator> for SceneMainScreen<'texture_crea
             }
 
             if self.redraw.intersects(Redraw::AUDIO_SETTING) {
+                self.atlas.apply_blend_mode(SDL_BLENDMODE_BLEND);
                 self.atlas.blit(
                     canvas,
                     self.atlas_index_menu_signs,
@@ -367,6 +368,8 @@ impl<'texture_creator> Scene<'texture_creator> for SceneMainScreen<'texture_crea
                     } else {
                         1
                     };
+
+                    self.atlas.apply_blend_mode(SDL_BLENDMODE_NONE);
                     self.atlas.blit(
                         canvas,
                         self.atlas_index_audio_settings,
