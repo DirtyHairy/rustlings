@@ -21,8 +21,8 @@ minimal (as it should be for something that ran on a 80286 😛).
 
 # Getting Rustlings
 
-Either grab a binary for your platform from the [releases](/releases) page or build
-Rustlings yourself (see below).
+Either grab a binary for your platform from the [releases](https://github.com/DirtyHairy/rustlings/releases)
+page or build Rustlings yourself (see below).
 
 # Running
 
