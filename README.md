@@ -12,12 +12,12 @@ Graphics make heavy use of GPU rendering. SDL software rendering works, but
 expect a hefty CPU load without acceleration. With acceleration, CPU load is
 minimal (as it should be for something that ran on a 80286 😛).
 
-<img src="doc/images/main.png" width="600" alt="The main menu"></img>
-<img src="doc/images/briefing.png" width="600" alt="Ready for liftoff"></img>
-<img src="doc/images/ingame_1.png" width="600" alt="A BeastII of a level"></img>
-<img src="doc/images/fiery_death.png" width="600" alt="Rock bottom"></img>
-<img src="doc/images/ingame_2.png" width="600" alt="On the way home"></img>
-<img src="doc/images/debrief.png" width="600" alt="Let's try the next"></img>
+<img src="doc/images/main.png" width="450" alt="The main menu"></img>
+<img src="doc/images/briefing.png" width="450" alt="Ready for liftoff"></img>
+<img src="doc/images/ingame_1.png" width="450" alt="A BeastII of a level"></img>
+<img src="doc/images/fiery_death.png" width="450" alt="Rock bottom"></img>
+<img src="doc/images/ingame_2.png" width="450" alt="On the way home"></img>
+<img src="doc/images/debrief.png" width="450" alt="Let's try the next"></img>
 
 # Getting Rustlings
 
