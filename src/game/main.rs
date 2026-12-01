@@ -33,6 +33,7 @@ fn validate_render_driver(render_driver: &str) -> bool {
 fn main() -> Result<()> {
     let command = Command::new("rustlings")
         .about("rustlings is a replacement engine for Lemmings / DOS")
+        .version(env!("CARGO_PKG_VERSION"))
         .arg(
             Arg::new("DATA DIRECTORY")
                 .required(false)

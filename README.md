@@ -45,6 +45,7 @@ Rustlings supports the following command line options
   different speeds depending on the refresh rate and comes at the cost of
   slightly higher CPU usage. This option disables the sync and lets the game
   run freely.
+* `--version`: Dump version and exit.
 
 # Playing
 
