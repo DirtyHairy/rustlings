@@ -1,3 +1,4 @@
+pub mod adlib;
 pub mod encoding;
 pub mod ground;
 pub mod level;

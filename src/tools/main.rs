@@ -96,6 +96,16 @@ fn main() -> Result<()> {
                         .index(1),
                 )
                 .about("dump fonts"),
+        )
+        .subcommand(
+            Command::new("play")
+                .arg(
+                    Arg::new(ARG_GAME_DATA_PATH)
+                        .required(true)
+                        .help("path to lemmings data files")
+                        .index(1),
+                )
+                .about("play audio"),
         );
 
     let matches = command.clone().get_matches();
@@ -134,6 +144,8 @@ fn main() -> Result<()> {
         Some(("dump-fonts", subcommand_matches)) => {
             cmd::dump_fonts::main(game_data_path(subcommand_matches))
         }
+
+        Some(("play", subcommand_matches)) => cmd::play::main(game_data_path(subcommand_matches)),
 
         _ => command.print_help().map_err(anyhow::Error::from),
     }

@@ -3,6 +3,7 @@ use std::thread::{self, ScopedJoinHandle};
 
 use anyhow::Result;
 
+use crate::game_data::file::adlib::read_adlib;
 use crate::game_data::file::ground::read_ground;
 use crate::game_data::file::level::{Level, read_level_file, read_oddtable};
 use crate::game_data::file::main::read_main;
@@ -61,6 +62,7 @@ pub fn read_game_data(path: &Path) -> Result<GameData> {
         )?;
 
         let oddtable = read_oddtable(path)?;
+        let adlib = read_adlib(path)?;
 
         let tilesets: Vec<TileSet> = tileset_handles
             .into_iter()
@@ -92,6 +94,7 @@ pub fn read_game_data(path: &Path) -> Result<GameData> {
             mask_sprites: main.mask_sprites,
             particle_sets: load_particle_sets(),
             main_menu: main.main_menu,
+            audio_driver: adlib.driver,
         })
     })
 }
