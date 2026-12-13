@@ -5,7 +5,9 @@ use crate::audio::no86::{
     bus::Bus,
     execute,
     instruction_desc::{
-        INSTRUCTIONS, InstructionDesc, OpWidth, Opcode, Operand,
+        INSTRUCTIONS, INSTRUCTIONS_GRP4, INSTRUCTIONS_GRP5, InstructionDesc, OpWidth,
+        Opcode::{self, Grp4, Grp5},
+        Operand,
         OperandList::{self, Unary},
     },
     register::{GReg, IReg, SReg},
@@ -108,17 +110,30 @@ impl<B: Bus> Instruction<B> {
             bail!("REP is not supported");
         }
 
-        let desc = &INSTRUCTIONS[instruction as usize];
-        if desc.opcode == Opcode::Invalid {
-            bail!("invalid or unsupported instruction {:#04x}", instruction);
-        }
+        let mut desc = &INSTRUCTIONS[instruction as usize];
 
-        let mut modrm: Option<u8> = None;
+        let mut modrm: u8 = 0;
+        let mut grp: u8 = 0;
         if matches!(
             desc.operands,
             Unary(op_mod_any!()) | op_list_binary_unordered!(op_mod_any!(), _)
         ) {
-            modrm = Some(source.read_byte()?);
+            modrm = source.read_byte()?;
+            grp = (modrm >> 3) & 0x07;
+        }
+
+        desc = match desc.opcode {
+            Grp4 => &INSTRUCTIONS_GRP4[grp as usize],
+            Grp5 => &INSTRUCTIONS_GRP5[grp as usize],
+            _ => desc,
+        };
+
+        if desc.opcode == Opcode::Invalid {
+            bail!(
+                "invalid or unsupported instruction {:#04x} {:#04x}",
+                instruction,
+                modrm
+            );
         }
 
         let mut mode_mem: Option<AddressingMode> = None;
@@ -126,12 +141,7 @@ impl<B: Bus> Instruction<B> {
             desc.operands,
             Unary(Operand::ModRM) | op_list_binary_unordered!(Operand::ModRM, _)
         ) {
-            mode_mem = Some(compile_modrm_mem(
-                modrm.unwrap(),
-                &mut source,
-                desc.width,
-                prefix,
-            )?);
+            mode_mem = Some(compile_modrm_mem(modrm, &mut source, desc.width, prefix)?);
         }
 
         let (mode1, mode2) = match desc.operands {
@@ -180,6 +190,10 @@ impl<B: Bus> Instruction<B> {
         })
     }
 
+    pub fn is_iret(&self) -> bool {
+        self.desc.opcode == Opcode::Iret
+    }
+
     pub fn execute(&self, state: &mut State86, bus: &mut B) {
         (self.opcode_fn)(&self.mode1, &self.mode2, state, bus);
     }
@@ -207,7 +221,7 @@ fn compile_operand<S: ProgramSource>(
     source: &mut CheckedSource<S>,
     width: OpWidth,
     prefix: Option<SReg>,
-    modrm: Option<u8>,
+    modrm: u8,
     amode_mem: Option<AddressingMode>,
 ) -> Result<AddressingMode> {
     let amode = match operand {
@@ -237,8 +251,8 @@ fn compile_operand<S: ProgramSource>(
             index: super::register::IReg::Ip,
         },
         Operand::ModRM => amode_mem.unwrap(),
-        Operand::ModReg => compile_modrm_reg(modrm.unwrap(), width),
-        Operand::ModSReg => compile_modrm_sreg(modrm.unwrap()),
+        Operand::ModReg => compile_modrm_reg(modrm, width),
+        Operand::ModSReg => compile_modrm_sreg(modrm),
     };
 
     Ok(amode)
@@ -398,7 +412,7 @@ fn compile_modrm_mem<S: ProgramSource>(
 }
 
 fn compile_opcode_fn<B: Bus>(op: Opcode, width: OpWidth) -> Result<OpcodeFn<B>> {
-    macro_rules! with_witdth {
+    macro_rules! generic_with_witdth {
         ($($seg:ident)::+) => {
             match width {
                 OpWidth::W8 => $($seg)::+::<B, u8>,
@@ -407,9 +421,28 @@ fn compile_opcode_fn<B: Bus>(op: Opcode, width: OpWidth) -> Result<OpcodeFn<B>> 
         };
     }
 
+    macro_rules! with_witdth {
+        ($($seg8:ident)::+, $($seg16:ident)::+) => {
+            match width {
+                OpWidth::W8 => $($seg8)::+::<B>,
+                OpWidth::W16 => $($seg16)::+::<B>,
+            }
+        };
+    }
+
     let opcode_fn = match op {
-        Opcode::And => with_witdth!(execute::and),
-        Opcode::Jnz => with_witdth!(execute::jnz),
+        Opcode::And => generic_with_witdth!(execute::and),
+        Opcode::Dec => with_witdth!(execute::dec8, execute::dec16),
+        Opcode::Inc => with_witdth!(execute::inc8, execute::inc16),
+        Opcode::Iret => execute::nop, // IRET is our exit condition, so no need to actually execute it
+        Opcode::Jnz => generic_with_witdth!(execute::jnz),
+        Opcode::Jz => generic_with_witdth!(execute::jz),
+        Opcode::Mov => generic_with_witdth!(execute::mov),
+        Opcode::Pop => generic_with_witdth!(execute::pop),
+        Opcode::Push => generic_with_witdth!(execute::push),
+        Opcode::Grp4 | Opcode::Grp5 => {
+            unreachable!("trying to compile partially decoded group opcode")
+        }
         Opcode::Invalid => unreachable!("trying to compile invalid opcode"),
     };
 

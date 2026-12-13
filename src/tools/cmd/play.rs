@@ -8,5 +8,5 @@ pub fn main(path: &Path) -> Result<()> {
 
     let mut emulator = Emulator::new(&game_data.audio_driver)?;
 
-    emulator.run(0x03, 0x00)
+    emulator.run(0x03, 0x42)
 }

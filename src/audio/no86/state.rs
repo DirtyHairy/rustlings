@@ -102,7 +102,7 @@ impl Display for State86 {
         writeln!(
             f,
             "SP = {:#06x}    BP = {:#06x}    SI = {:#06x}    DI = {:#06x}",
-            self.get_ireg(IReg::Si),
+            self.get_ireg(IReg::Sp),
             self.get_ireg(IReg::Bp),
             self.get_ireg(IReg::Si),
             self.get_ireg(IReg::Di),

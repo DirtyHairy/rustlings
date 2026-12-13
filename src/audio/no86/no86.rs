@@ -7,8 +7,8 @@ use crate::audio::no86::{
     state::State86,
 };
 
-const RAM_SIZE: usize = 1 << 16;
-const RELOCATE_SEGMENT: u16 = 0x8000;
+const RAM_SIZE: usize = 0x20000;
+const RAM_START: u32 = 0x80000;
 
 pub struct Emulator {
     ram: Vec<u8>,
@@ -20,9 +20,9 @@ pub struct EmuBus<'a> {
 
 impl EmuBus<'_> {
     fn read_phys(&self, phys_addr: u32) -> u8 {
-        if phys_addr >= (RELOCATE_SEGMENT as u32) << 4 {
+        if phys_addr >= RAM_START {
             self.ram
-                .get(phys_addr as usize - ((RELOCATE_SEGMENT as usize) << 4))
+                .get(phys_addr as usize - RAM_START as usize)
                 .copied()
                 .unwrap_or(0)
         } else {
@@ -31,10 +31,8 @@ impl EmuBus<'_> {
     }
 
     fn write_phys(&mut self, phys_addr: u32, val: u8) {
-        if phys_addr >= (RELOCATE_SEGMENT as u32) << 4
-            && let Some(v) = self
-                .ram
-                .get_mut(phys_addr as usize - ((RELOCATE_SEGMENT as usize) << 4))
+        if phys_addr >= RAM_START
+            && let Some(v) = self.ram.get_mut(phys_addr as usize - RAM_START as usize)
         {
             *v = val;
         }
@@ -108,7 +106,10 @@ impl Emulator {
     pub fn run(&mut self, ah: u8, al: u8) -> Result<()> {
         let mut state: State86 = Default::default();
 
-        state.set_sreg(SReg::Cs, RELOCATE_SEGMENT);
+        state.set_sreg(SReg::Cs, (RAM_START >> 4) as u16);
+        state.set_sreg(SReg::Ss, ((RAM_START + 0x10000) >> 4) as u16);
+        state.set_ireg(IReg::Sp, 0xffff);
+
         state.set_greg_msb(GReg::Ax, ah);
         state.set_greg_lsb(GReg::Ax, al);
 
@@ -122,13 +123,21 @@ impl Emulator {
                 state: &mut state,
             };
 
-            let instruction: Instruction<EmuBus> = Instruction::decode(&mut source)?;
+            let instruction = Instruction::decode(&mut source)?;
+
+            if instruction.is_iret() {
+                println!();
+                println!("stopped at IRET");
+                println!("memory: 0xed = {:#04x}", bus.ram[0xed]);
+                return Ok(());
+            }
 
             println!();
             println!("{}", instruction.disassemble());
             println!();
 
             instruction.execute(&mut state, &mut bus);
+            println!("{:#04x}", bus.read_phys(RAM_START + 0xed));
 
             println!("{}", state);
         }

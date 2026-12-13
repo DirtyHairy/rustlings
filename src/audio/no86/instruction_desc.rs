@@ -37,8 +37,17 @@ pub enum OpWidth {
 pub enum Opcode {
     #[default]
     Invalid,
+    Grp4,
+    Grp5,
     And,
+    Dec,
+    Inc,
+    Iret,
     Jnz,
+    Jz,
+    Mov,
+    Pop,
+    Push,
 }
 
 #[derive(Clone, Default)]
@@ -96,7 +105,11 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0x0d
     InstructionDesc::undefined(),
     // 0x0e
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Push,
+        OperandList::Unary(Operand::SReg(SReg::Cs)),
+        OpWidth::W16,
+    ),
     // 0x0f
     InstructionDesc::undefined(),
     // 0x10
@@ -128,9 +141,17 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0x1d
     InstructionDesc::undefined(),
     // 0x1e
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Push,
+        OperandList::Unary(Operand::SReg(SReg::Ds)),
+        OpWidth::W16,
+    ),
     // 0x1f
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Pop,
+        OperandList::Unary(Operand::SReg(SReg::Ds)),
+        OpWidth::W16,
+    ),
     // 0x20
     InstructionDesc::new(
         Opcode::And,
@@ -324,7 +345,11 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0x73
     InstructionDesc::undefined(),
     // 0x74
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Jz,
+        OperandList::Unary(Operand::Immediate),
+        OpWidth::W8,
+    ),
     // 0x75
     InstructionDesc::new(
         Opcode::Jnz,
@@ -416,13 +441,29 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0x9f
     InstructionDesc::undefined(),
     // 0xa0
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Mov,
+        OperandList::Binary(Operand::GRegLsb(GReg::Ax), Operand::Relative),
+        OpWidth::W8,
+    ),
     // 0xa1
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Mov,
+        OperandList::Binary(Operand::GReg(GReg::Ax), Operand::Relative),
+        OpWidth::W16,
+    ),
     // 0xa2
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Mov,
+        OperandList::Binary(Operand::Relative, Operand::GRegLsb(GReg::Ax)),
+        OpWidth::W8,
+    ),
     // 0xa3
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Mov,
+        OperandList::Binary(Operand::Relative, Operand::GReg(GReg::Ax)),
+        OpWidth::W16,
+    ),
     // 0xa4
     InstructionDesc::undefined(),
     // 0xa5
@@ -510,7 +551,7 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0xce
     InstructionDesc::undefined(),
     // 0xcf
-    InstructionDesc::undefined(),
+    InstructionDesc::new(Opcode::Iret, OperandList::Nullary, OpWidth::W8),
     // 0xd0
     InstructionDesc::undefined(),
     // 0xd1
@@ -604,7 +645,61 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0xfd
     InstructionDesc::undefined(),
     // 0xfe
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Grp4,
+        OperandList::Unary(Operand::ModRM),
+        OpWidth::W8,
+    ),
     // 0xff
+    InstructionDesc::new(
+        Opcode::Grp5,
+        OperandList::Unary(Operand::ModRM),
+        OpWidth::W16,
+    ),
+];
+
+pub const INSTRUCTIONS_GRP4: [InstructionDesc; 8] = [
+    // 0x00
+    InstructionDesc::new(Opcode::Inc, OperandList::Unary(Operand::ModRM), OpWidth::W8),
+    // 0x01
+    InstructionDesc::new(Opcode::Dec, OperandList::Unary(Operand::ModRM), OpWidth::W8),
+    // 0x02
+    InstructionDesc::undefined(),
+    // 0x03
+    InstructionDesc::undefined(),
+    // 0x04
+    InstructionDesc::undefined(),
+    // 0x05
+    InstructionDesc::undefined(),
+    // 0x06
+    InstructionDesc::undefined(),
+    // 0x07
+    InstructionDesc::undefined(),
+];
+
+pub const INSTRUCTIONS_GRP5: [InstructionDesc; 8] = [
+    // 0x00
+    InstructionDesc::new(
+        Opcode::Inc,
+        OperandList::Unary(Operand::ModRM),
+        OpWidth::W16,
+    ),
+    // 0x01
+    InstructionDesc::new(
+        Opcode::Dec,
+        OperandList::Unary(Operand::ModRM),
+        OpWidth::W16,
+    ),
+    // 0x02
+    InstructionDesc::undefined(),
+    // 0x03
+    InstructionDesc::undefined(),
+    // 0x04
+    InstructionDesc::undefined(),
+    // 0x05
+    InstructionDesc::undefined(),
+    // 0x06
+    InstructionDesc::undefined(),
+    // 0x07
     InstructionDesc::undefined(),
 ];
