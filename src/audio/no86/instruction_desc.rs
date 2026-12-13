@@ -1,0 +1,610 @@
+use crate::audio::no86::register::{GReg, IReg, SReg};
+
+#[allow(unused)]
+#[derive(Clone, Copy, strum::Display)]
+
+pub enum Operand {
+    ModRM,
+    ModReg,
+    ModSReg,
+    Jump,
+    Relative,
+    Immediate,
+    GReg(GReg),
+    GRegMsb(GReg),
+    GRegLsb(GReg),
+    IReg(IReg),
+    SReg(SReg),
+}
+
+#[derive(Clone, Copy, Default)]
+pub enum OperandList {
+    #[default]
+    Nullary,
+    Unary(Operand),
+    Binary(Operand, Operand),
+}
+
+#[derive(Clone, Copy, Default)]
+pub enum OpWidth {
+    #[default]
+    W16,
+    W8,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, strum::Display)]
+#[strum(serialize_all = "UPPERCASE")]
+pub enum Opcode {
+    #[default]
+    Invalid,
+    And,
+    Jnz,
+}
+
+#[derive(Clone, Default)]
+pub struct InstructionDesc {
+    pub opcode: Opcode,
+    pub operands: OperandList,
+    pub width: OpWidth,
+}
+
+impl InstructionDesc {
+    const fn new(opcode: Opcode, operands: OperandList, width: OpWidth) -> Self {
+        Self {
+            opcode,
+            operands,
+            width,
+        }
+    }
+
+    const fn undefined() -> Self {
+        Self {
+            opcode: Opcode::Invalid,
+            operands: OperandList::Nullary,
+            width: OpWidth::W16,
+        }
+    }
+}
+
+pub const INSTRUCTIONS: [InstructionDesc; 256] = [
+    // 0x00
+    InstructionDesc::undefined(),
+    // 0x01
+    InstructionDesc::undefined(),
+    // 0x02
+    InstructionDesc::undefined(),
+    // 0x03
+    InstructionDesc::undefined(),
+    // 0x04
+    InstructionDesc::undefined(),
+    // 0x05
+    InstructionDesc::undefined(),
+    // 0x06
+    InstructionDesc::undefined(),
+    // 0x07
+    InstructionDesc::undefined(),
+    // 0x08
+    InstructionDesc::undefined(),
+    // 0x09
+    InstructionDesc::undefined(),
+    // 0x0a
+    InstructionDesc::undefined(),
+    // 0x0b
+    InstructionDesc::undefined(),
+    // 0x0c
+    InstructionDesc::undefined(),
+    // 0x0d
+    InstructionDesc::undefined(),
+    // 0x0e
+    InstructionDesc::undefined(),
+    // 0x0f
+    InstructionDesc::undefined(),
+    // 0x10
+    InstructionDesc::undefined(),
+    // 0x11
+    InstructionDesc::undefined(),
+    // 0x12
+    InstructionDesc::undefined(),
+    // 0x13
+    InstructionDesc::undefined(),
+    // 0x14
+    InstructionDesc::undefined(),
+    // 0x15
+    InstructionDesc::undefined(),
+    // 0x16
+    InstructionDesc::undefined(),
+    // 0x17
+    InstructionDesc::undefined(),
+    // 0x18
+    InstructionDesc::undefined(),
+    // 0x19
+    InstructionDesc::undefined(),
+    // 0x1a
+    InstructionDesc::undefined(),
+    // 0x1b
+    InstructionDesc::undefined(),
+    // 0x1c
+    InstructionDesc::undefined(),
+    // 0x1d
+    InstructionDesc::undefined(),
+    // 0x1e
+    InstructionDesc::undefined(),
+    // 0x1f
+    InstructionDesc::undefined(),
+    // 0x20
+    InstructionDesc::new(
+        Opcode::And,
+        OperandList::Binary(Operand::ModRM, Operand::ModReg),
+        OpWidth::W8,
+    ),
+    // 0x21
+    InstructionDesc::new(
+        Opcode::And,
+        OperandList::Binary(Operand::ModRM, Operand::ModReg),
+        OpWidth::W16,
+    ),
+    // 0x22
+    InstructionDesc::new(
+        Opcode::And,
+        OperandList::Binary(Operand::ModReg, Operand::ModRM),
+        OpWidth::W8,
+    ),
+    // 0x23
+    InstructionDesc::new(
+        Opcode::And,
+        OperandList::Binary(Operand::ModReg, Operand::ModRM),
+        OpWidth::W16,
+    ),
+    // 0x24
+    InstructionDesc::new(
+        Opcode::And,
+        OperandList::Binary(Operand::GReg(GReg::Ax), Operand::Immediate),
+        OpWidth::W8,
+    ),
+    // 0x25
+    InstructionDesc::new(
+        Opcode::And,
+        OperandList::Binary(Operand::GReg(GReg::Ax), Operand::Immediate),
+        OpWidth::W16,
+    ),
+    // 0x26
+    InstructionDesc::undefined(),
+    // 0x27
+    InstructionDesc::undefined(),
+    // 0x28
+    InstructionDesc::undefined(),
+    // 0x29
+    InstructionDesc::undefined(),
+    // 0x2a
+    InstructionDesc::undefined(),
+    // 0x2b
+    InstructionDesc::undefined(),
+    // 0x2c
+    InstructionDesc::undefined(),
+    // 0x2d
+    InstructionDesc::undefined(),
+    // 0x2e
+    InstructionDesc::undefined(),
+    // 0x2f
+    InstructionDesc::undefined(),
+    // 0x30
+    InstructionDesc::undefined(),
+    // 0x31
+    InstructionDesc::undefined(),
+    // 0x32
+    InstructionDesc::undefined(),
+    // 0x33
+    InstructionDesc::undefined(),
+    // 0x34
+    InstructionDesc::undefined(),
+    // 0x35
+    InstructionDesc::undefined(),
+    // 0x36
+    InstructionDesc::undefined(),
+    // 0x37
+    InstructionDesc::undefined(),
+    // 0x38
+    InstructionDesc::undefined(),
+    // 0x39
+    InstructionDesc::undefined(),
+    // 0x3a
+    InstructionDesc::undefined(),
+    // 0x3b
+    InstructionDesc::undefined(),
+    // 0x3c
+    InstructionDesc::undefined(),
+    // 0x3d
+    InstructionDesc::undefined(),
+    // 0x3e
+    InstructionDesc::undefined(),
+    // 0x3f
+    InstructionDesc::undefined(),
+    // 0x40
+    InstructionDesc::undefined(),
+    // 0x41
+    InstructionDesc::undefined(),
+    // 0x42
+    InstructionDesc::undefined(),
+    // 0x43
+    InstructionDesc::undefined(),
+    // 0x44
+    InstructionDesc::undefined(),
+    // 0x45
+    InstructionDesc::undefined(),
+    // 0x46
+    InstructionDesc::undefined(),
+    // 0x47
+    InstructionDesc::undefined(),
+    // 0x48
+    InstructionDesc::undefined(),
+    // 0x49
+    InstructionDesc::undefined(),
+    // 0x4a
+    InstructionDesc::undefined(),
+    // 0x4b
+    InstructionDesc::undefined(),
+    // 0x4c
+    InstructionDesc::undefined(),
+    // 0x4d
+    InstructionDesc::undefined(),
+    // 0x4e
+    InstructionDesc::undefined(),
+    // 0x4f
+    InstructionDesc::undefined(),
+    // 0x50
+    InstructionDesc::undefined(),
+    // 0x51
+    InstructionDesc::undefined(),
+    // 0x52
+    InstructionDesc::undefined(),
+    // 0x53
+    InstructionDesc::undefined(),
+    // 0x54
+    InstructionDesc::undefined(),
+    // 0x55
+    InstructionDesc::undefined(),
+    // 0x56
+    InstructionDesc::undefined(),
+    // 0x57
+    InstructionDesc::undefined(),
+    // 0x58
+    InstructionDesc::undefined(),
+    // 0x59
+    InstructionDesc::undefined(),
+    // 0x5a
+    InstructionDesc::undefined(),
+    // 0x5b
+    InstructionDesc::undefined(),
+    // 0x5c
+    InstructionDesc::undefined(),
+    // 0x5d
+    InstructionDesc::undefined(),
+    // 0x5e
+    InstructionDesc::undefined(),
+    // 0x5f
+    InstructionDesc::undefined(),
+    // 0x60
+    InstructionDesc::undefined(),
+    // 0x61
+    InstructionDesc::undefined(),
+    // 0x62
+    InstructionDesc::undefined(),
+    // 0x63
+    InstructionDesc::undefined(),
+    // 0x64
+    InstructionDesc::undefined(),
+    // 0x65
+    InstructionDesc::undefined(),
+    // 0x66
+    InstructionDesc::undefined(),
+    // 0x67
+    InstructionDesc::undefined(),
+    // 0x68
+    InstructionDesc::undefined(),
+    // 0x69
+    InstructionDesc::undefined(),
+    // 0x6a
+    InstructionDesc::undefined(),
+    // 0x6b
+    InstructionDesc::undefined(),
+    // 0x6c
+    InstructionDesc::undefined(),
+    // 0x6d
+    InstructionDesc::undefined(),
+    // 0x6e
+    InstructionDesc::undefined(),
+    // 0x6f
+    InstructionDesc::undefined(),
+    // 0x70
+    InstructionDesc::undefined(),
+    // 0x71
+    InstructionDesc::undefined(),
+    // 0x72
+    InstructionDesc::undefined(),
+    // 0x73
+    InstructionDesc::undefined(),
+    // 0x74
+    InstructionDesc::undefined(),
+    // 0x75
+    InstructionDesc::new(
+        Opcode::Jnz,
+        OperandList::Unary(Operand::Immediate),
+        OpWidth::W8,
+    ),
+    // 0x76
+    InstructionDesc::undefined(),
+    // 0x77
+    InstructionDesc::undefined(),
+    // 0x78
+    InstructionDesc::undefined(),
+    // 0x79
+    InstructionDesc::undefined(),
+    // 0x7a
+    InstructionDesc::undefined(),
+    // 0x7b
+    InstructionDesc::undefined(),
+    // 0x7c
+    InstructionDesc::undefined(),
+    // 0x7d
+    InstructionDesc::undefined(),
+    // 0x7e
+    InstructionDesc::undefined(),
+    // 0x7f
+    InstructionDesc::undefined(),
+    // 0x80
+    InstructionDesc::undefined(),
+    // 0x81
+    InstructionDesc::undefined(),
+    // 0x82
+    InstructionDesc::undefined(),
+    // 0x83
+    InstructionDesc::undefined(),
+    // 0x84
+    InstructionDesc::undefined(),
+    // 0x85
+    InstructionDesc::undefined(),
+    // 0x86
+    InstructionDesc::undefined(),
+    // 0x87
+    InstructionDesc::undefined(),
+    // 0x88
+    InstructionDesc::undefined(),
+    // 0x89
+    InstructionDesc::undefined(),
+    // 0x8a
+    InstructionDesc::undefined(),
+    // 0x8b
+    InstructionDesc::undefined(),
+    // 0x8c
+    InstructionDesc::undefined(),
+    // 0x8d
+    InstructionDesc::undefined(),
+    // 0x8e
+    InstructionDesc::undefined(),
+    // 0x8f
+    InstructionDesc::undefined(),
+    // 0x90
+    InstructionDesc::undefined(),
+    // 0x91
+    InstructionDesc::undefined(),
+    // 0x92
+    InstructionDesc::undefined(),
+    // 0x93
+    InstructionDesc::undefined(),
+    // 0x94
+    InstructionDesc::undefined(),
+    // 0x95
+    InstructionDesc::undefined(),
+    // 0x96
+    InstructionDesc::undefined(),
+    // 0x97
+    InstructionDesc::undefined(),
+    // 0x98
+    InstructionDesc::undefined(),
+    // 0x99
+    InstructionDesc::undefined(),
+    // 0x9a
+    InstructionDesc::undefined(),
+    // 0x9b
+    InstructionDesc::undefined(),
+    // 0x9c
+    InstructionDesc::undefined(),
+    // 0x9d
+    InstructionDesc::undefined(),
+    // 0x9e
+    InstructionDesc::undefined(),
+    // 0x9f
+    InstructionDesc::undefined(),
+    // 0xa0
+    InstructionDesc::undefined(),
+    // 0xa1
+    InstructionDesc::undefined(),
+    // 0xa2
+    InstructionDesc::undefined(),
+    // 0xa3
+    InstructionDesc::undefined(),
+    // 0xa4
+    InstructionDesc::undefined(),
+    // 0xa5
+    InstructionDesc::undefined(),
+    // 0xa6
+    InstructionDesc::undefined(),
+    // 0xa7
+    InstructionDesc::undefined(),
+    // 0xa8
+    InstructionDesc::undefined(),
+    // 0xa9
+    InstructionDesc::undefined(),
+    // 0xaa
+    InstructionDesc::undefined(),
+    // 0xab
+    InstructionDesc::undefined(),
+    // 0xac
+    InstructionDesc::undefined(),
+    // 0xad
+    InstructionDesc::undefined(),
+    // 0xae
+    InstructionDesc::undefined(),
+    // 0xaf
+    InstructionDesc::undefined(),
+    // 0xb0
+    InstructionDesc::undefined(),
+    // 0xb1
+    InstructionDesc::undefined(),
+    // 0xb2
+    InstructionDesc::undefined(),
+    // 0xb3
+    InstructionDesc::undefined(),
+    // 0xb4
+    InstructionDesc::undefined(),
+    // 0xb5
+    InstructionDesc::undefined(),
+    // 0xb6
+    InstructionDesc::undefined(),
+    // 0xb7
+    InstructionDesc::undefined(),
+    // 0xb8
+    InstructionDesc::undefined(),
+    // 0xb9
+    InstructionDesc::undefined(),
+    // 0xba
+    InstructionDesc::undefined(),
+    // 0xbb
+    InstructionDesc::undefined(),
+    // 0xbc
+    InstructionDesc::undefined(),
+    // 0xbd
+    InstructionDesc::undefined(),
+    // 0xbe
+    InstructionDesc::undefined(),
+    // 0xbf
+    InstructionDesc::undefined(),
+    // 0xc0
+    InstructionDesc::undefined(),
+    // 0xc1
+    InstructionDesc::undefined(),
+    // 0xc2
+    InstructionDesc::undefined(),
+    // 0xc3
+    InstructionDesc::undefined(),
+    // 0xc4
+    InstructionDesc::undefined(),
+    // 0xc5
+    InstructionDesc::undefined(),
+    // 0xc6
+    InstructionDesc::undefined(),
+    // 0xc7
+    InstructionDesc::undefined(),
+    // 0xc8
+    InstructionDesc::undefined(),
+    // 0xc9
+    InstructionDesc::undefined(),
+    // 0xca
+    InstructionDesc::undefined(),
+    // 0xcb
+    InstructionDesc::undefined(),
+    // 0xcc
+    InstructionDesc::undefined(),
+    // 0xcd
+    InstructionDesc::undefined(),
+    // 0xce
+    InstructionDesc::undefined(),
+    // 0xcf
+    InstructionDesc::undefined(),
+    // 0xd0
+    InstructionDesc::undefined(),
+    // 0xd1
+    InstructionDesc::undefined(),
+    // 0xd2
+    InstructionDesc::undefined(),
+    // 0xd3
+    InstructionDesc::undefined(),
+    // 0xd4
+    InstructionDesc::undefined(),
+    // 0xd5
+    InstructionDesc::undefined(),
+    // 0xd6
+    InstructionDesc::undefined(),
+    // 0xd7
+    InstructionDesc::undefined(),
+    // 0xd8
+    InstructionDesc::undefined(),
+    // 0xd9
+    InstructionDesc::undefined(),
+    // 0xda
+    InstructionDesc::undefined(),
+    // 0xdb
+    InstructionDesc::undefined(),
+    // 0xdc
+    InstructionDesc::undefined(),
+    // 0xdd
+    InstructionDesc::undefined(),
+    // 0xde
+    InstructionDesc::undefined(),
+    // 0xdf
+    InstructionDesc::undefined(),
+    // 0xe0
+    InstructionDesc::undefined(),
+    // 0xe1
+    InstructionDesc::undefined(),
+    // 0xe2
+    InstructionDesc::undefined(),
+    // 0xe3
+    InstructionDesc::undefined(),
+    // 0xe4
+    InstructionDesc::undefined(),
+    // 0xe5
+    InstructionDesc::undefined(),
+    // 0xe6
+    InstructionDesc::undefined(),
+    // 0xe7
+    InstructionDesc::undefined(),
+    // 0xe8
+    InstructionDesc::undefined(),
+    // 0xe9
+    InstructionDesc::undefined(),
+    // 0xea
+    InstructionDesc::undefined(),
+    // 0xeb
+    InstructionDesc::undefined(),
+    // 0xec
+    InstructionDesc::undefined(),
+    // 0xed
+    InstructionDesc::undefined(),
+    // 0xee
+    InstructionDesc::undefined(),
+    // 0xef
+    InstructionDesc::undefined(),
+    // 0xf0
+    InstructionDesc::undefined(),
+    // 0xf1
+    InstructionDesc::undefined(),
+    // 0xf2
+    InstructionDesc::undefined(),
+    // 0xf3
+    InstructionDesc::undefined(),
+    // 0xf4
+    InstructionDesc::undefined(),
+    // 0xf5
+    InstructionDesc::undefined(),
+    // 0xf6
+    InstructionDesc::undefined(),
+    // 0xf7
+    InstructionDesc::undefined(),
+    // 0xf8
+    InstructionDesc::undefined(),
+    // 0xf9
+    InstructionDesc::undefined(),
+    // 0xfa
+    InstructionDesc::undefined(),
+    // 0xfb
+    InstructionDesc::undefined(),
+    // 0xfc
+    InstructionDesc::undefined(),
+    // 0xfd
+    InstructionDesc::undefined(),
+    // 0xfe
+    InstructionDesc::undefined(),
+    // 0xff
+    InstructionDesc::undefined(),
+];

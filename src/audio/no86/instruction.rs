@@ -1,0 +1,417 @@
+use anyhow::{Result, bail};
+
+use crate::audio::no86::{
+    addressing_mode::{AddressingMode, BaseReg},
+    bus::Bus,
+    execute,
+    instruction_desc::{
+        INSTRUCTIONS, InstructionDesc, OpWidth, Opcode, Operand,
+        OperandList::{self, Unary},
+    },
+    register::{GReg, IReg, SReg},
+    state::State86,
+};
+
+pub trait ProgramSource {
+    fn next(&mut self) -> u8;
+    fn pos(&self) -> u32;
+}
+
+struct CheckedSource<'a, S: ProgramSource> {
+    initial_pos: u32,
+
+    source: &'a mut S,
+}
+
+impl<'a, S: ProgramSource> CheckedSource<'a, S> {
+    fn new(source: &'a mut S) -> Self {
+        Self {
+            initial_pos: source.pos(),
+            source,
+        }
+    }
+
+    fn read_byte(&mut self) -> Result<u8> {
+        let val = self.source.next();
+
+        if self.initial_pos == self.source.pos() {
+            bail!("instruction exceeds source size");
+        }
+
+        Ok(val)
+    }
+
+    fn read_word(&mut self) -> Result<u16> {
+        let lsb = self.read_byte()? as u16;
+        let msb = self.read_byte()? as u16;
+
+        Ok(lsb | (msb << 8))
+    }
+}
+
+enum RepType {
+    None,
+    Rep,
+    Repn,
+}
+
+pub type OpcodeFn<B> =
+    fn(mode1: &AddressingMode, mode2: &AddressingMode, state: &mut State86, bus: &mut B);
+
+pub struct Instruction<B: Bus> {
+    desc: &'static InstructionDesc,
+
+    mode1: AddressingMode,
+    mode2: AddressingMode,
+    #[allow(unused)]
+    rep: RepType,
+    prefix: Option<SReg>,
+
+    opcode_fn: OpcodeFn<B>,
+}
+
+impl<B: Bus> Instruction<B> {
+    pub fn decode<S: ProgramSource>(source: &mut S) -> Result<Self> {
+        macro_rules! op_mod_any {
+            () => {
+                Operand::ModRM | Operand::ModReg | Operand::ModSReg
+            };
+        }
+
+        macro_rules! op_list_binary_unordered {
+            ($op1:pat, $op2:pat) => {
+                OperandList::Binary($op1, $op2) | OperandList::Binary($op2, $op1)
+            };
+        }
+
+        let mut source = CheckedSource::new(source);
+
+        let mut instruction: u8;
+        let mut rep: RepType = RepType::None;
+        let mut prefix: Option<SReg> = None;
+
+        loop {
+            instruction = source.read_byte()?;
+
+            match instruction {
+                0xf3 => rep = RepType::Rep,
+                0xf2 => rep = RepType::Repn,
+                0x2e => prefix = Some(SReg::Cs),
+                0x3e => prefix = Some(SReg::Ds),
+                0x26 => prefix = Some(SReg::Es),
+                0x36 => prefix = Some(SReg::Ss),
+                _ => break,
+            };
+        }
+
+        if !matches!(rep, RepType::None) {
+            bail!("REP is not supported");
+        }
+
+        let desc = &INSTRUCTIONS[instruction as usize];
+        if desc.opcode == Opcode::Invalid {
+            bail!("invalid or unsupported instruction {:#04x}", instruction);
+        }
+
+        let mut modrm: Option<u8> = None;
+        if matches!(
+            desc.operands,
+            Unary(op_mod_any!()) | op_list_binary_unordered!(op_mod_any!(), _)
+        ) {
+            modrm = Some(source.read_byte()?);
+        }
+
+        let mut mode_mem: Option<AddressingMode> = None;
+        if matches!(
+            desc.operands,
+            Unary(Operand::ModRM) | op_list_binary_unordered!(Operand::ModRM, _)
+        ) {
+            mode_mem = Some(compile_modrm_mem(
+                modrm.unwrap(),
+                &mut source,
+                desc.width,
+                prefix,
+            )?);
+        }
+
+        let (mode1, mode2) = match desc.operands {
+            OperandList::Nullary => (AddressingMode::Invalid, AddressingMode::Invalid),
+            OperandList::Unary(op) => (
+                compile_operand(op, &mut source, desc.width, prefix, modrm, mode_mem)?,
+                AddressingMode::Invalid,
+            ),
+            OperandList::Binary(op1, Operand::ModRM) => (
+                compile_operand(op1, &mut source, desc.width, prefix, modrm, None)?,
+                compile_operand(
+                    Operand::ModRM,
+                    &mut source,
+                    desc.width,
+                    prefix,
+                    modrm,
+                    mode_mem,
+                )?,
+            ),
+            OperandList::Binary(Operand::ModRM, op2) => (
+                compile_operand(
+                    Operand::ModRM,
+                    &mut source,
+                    desc.width,
+                    prefix,
+                    modrm,
+                    mode_mem,
+                )?,
+                compile_operand(op2, &mut source, desc.width, prefix, modrm, None)?,
+            ),
+            OperandList::Binary(op1, op2) => (
+                compile_operand(op1, &mut source, desc.width, prefix, modrm, None)?,
+                compile_operand(op2, &mut source, desc.width, prefix, modrm, None)?,
+            ),
+        };
+
+        let opcode_fn = compile_opcode_fn(desc.opcode, desc.width)?;
+
+        Ok(Self {
+            desc,
+            rep,
+            prefix,
+            mode1,
+            mode2,
+            opcode_fn,
+        })
+    }
+
+    pub fn execute(&self, state: &mut State86, bus: &mut B) {
+        (self.opcode_fn)(&self.mode1, &self.mode2, state, bus);
+    }
+
+    pub fn disassemble(&self) -> String {
+        match self.desc.operands {
+            OperandList::Nullary => format!("{}", self.desc.opcode),
+            OperandList::Unary(_) => format!(
+                "{} {}",
+                self.desc.opcode,
+                self.mode1.disassemble(self.prefix)
+            ),
+            OperandList::Binary(_, _) => format!(
+                "{} {},{}",
+                self.desc.opcode,
+                self.mode1.disassemble(self.prefix),
+                self.mode2.disassemble(self.prefix)
+            ),
+        }
+    }
+}
+
+fn compile_operand<S: ProgramSource>(
+    operand: Operand,
+    source: &mut CheckedSource<S>,
+    width: OpWidth,
+    prefix: Option<SReg>,
+    modrm: Option<u8>,
+    amode_mem: Option<AddressingMode>,
+) -> Result<AddressingMode> {
+    let amode = match operand {
+        Operand::GReg(greg) => AddressingMode::GReg(greg),
+        Operand::GRegLsb(greg) => AddressingMode::GRegLsb(greg),
+        Operand::GRegMsb(greg) => AddressingMode::GRegMsb(greg),
+        Operand::IReg(ireg) => AddressingMode::IReg(ireg),
+        Operand::SReg(sreg) => AddressingMode::SReg(sreg),
+        Operand::Immediate => AddressingMode::Immediate {
+            val: if matches!(width, OpWidth::W8) {
+                source.read_byte()? as u16
+            } else {
+                source.read_word()?
+            },
+        },
+        Operand::Relative => AddressingMode::Direct {
+            seg: prefix.unwrap_or(SReg::Ds),
+            addr: source.read_word()?,
+        },
+        Operand::Jump => AddressingMode::DirectIndexed {
+            seg: SReg::Cs,
+            addr: if matches!(width, OpWidth::W8) {
+                source.read_byte()? as u16
+            } else {
+                source.read_word()?
+            },
+            index: super::register::IReg::Ip,
+        },
+        Operand::ModRM => amode_mem.unwrap(),
+        Operand::ModReg => compile_modrm_reg(modrm.unwrap(), width),
+        Operand::ModSReg => compile_modrm_sreg(modrm.unwrap()),
+    };
+
+    Ok(amode)
+}
+
+fn compile_reg(reg: u8, width: OpWidth) -> AddressingMode {
+    macro_rules! if_w8 {
+        ($a8:expr, $a16:expr) => {
+            match width {
+                OpWidth::W8 => $a8,
+                OpWidth::W16 => $a16,
+            }
+        };
+    }
+
+    match reg {
+        0b000 => if_w8!(
+            AddressingMode::GRegLsb(GReg::Ax),
+            AddressingMode::GReg(GReg::Ax)
+        ),
+        0b001 => if_w8!(
+            AddressingMode::GRegLsb(GReg::Cx),
+            AddressingMode::GReg(GReg::Cx)
+        ),
+        0b010 => if_w8!(
+            AddressingMode::GRegLsb(GReg::Dx),
+            AddressingMode::GReg(GReg::Dx)
+        ),
+        0b011 => if_w8!(
+            AddressingMode::GRegLsb(GReg::Bx),
+            AddressingMode::GReg(GReg::Bx)
+        ),
+        0b100 => if_w8!(
+            AddressingMode::GRegMsb(GReg::Ax),
+            AddressingMode::IReg(IReg::Sp)
+        ),
+        0b101 => if_w8!(
+            AddressingMode::GRegMsb(GReg::Cx),
+            AddressingMode::IReg(IReg::Bp)
+        ),
+        0b110 => if_w8!(
+            AddressingMode::GRegMsb(GReg::Dx),
+            AddressingMode::IReg(IReg::Si)
+        ),
+        0b111 => if_w8!(
+            AddressingMode::GRegMsb(GReg::Bx),
+            AddressingMode::IReg(IReg::Di)
+        ),
+        _ => unreachable!(),
+    }
+}
+
+fn compile_modrm_reg(modrm: u8, width: OpWidth) -> AddressingMode {
+    compile_reg((modrm >> 3) & 0x07, width)
+}
+
+fn compile_modrm_sreg(modrm: u8) -> AddressingMode {
+    match (modrm >> 3) & 0x03 {
+        0b00 => AddressingMode::SReg(SReg::Es),
+        0b01 => AddressingMode::SReg(SReg::Cs),
+        0b10 => AddressingMode::SReg(SReg::Ss),
+        0b11 => AddressingMode::SReg(SReg::Ds),
+        _ => unreachable!(),
+    }
+}
+
+fn compile_modrm_mem<S: ProgramSource>(
+    modrm: u8,
+    source: &mut CheckedSource<'_, S>,
+    width: OpWidth,
+    prefix: Option<SReg>,
+) -> Result<AddressingMode> {
+    let m: u8 = modrm >> 6;
+    let rm = modrm & 0x07;
+
+    let decoded_rm = match rm {
+        0b000 => (Some(BaseReg::Bx), Some(IReg::Si), SReg::Ds),
+        0b001 => (Some(BaseReg::Bx), Some(IReg::Di), SReg::Ds),
+        0b010 => (Some(BaseReg::Bp), Some(IReg::Si), SReg::Ss),
+        0b011 => (Some(BaseReg::Bp), Some(IReg::Di), SReg::Ss),
+        0b100 => (None, Some(IReg::Si), SReg::Ds),
+        0b101 => (None, Some(IReg::Di), SReg::Ds),
+        0b110 => (Some(BaseReg::Bp), None, SReg::Ss),
+        0b111 => (Some(BaseReg::Bx), None, SReg::Ds),
+        _ => unreachable!(),
+    };
+
+    let amode = match m {
+        0b00 => {
+            if rm == 0b110 {
+                AddressingMode::Direct {
+                    seg: prefix.unwrap_or(SReg::Ds),
+                    addr: source.read_word()?,
+                }
+            } else {
+                match decoded_rm {
+                    (Some(base), Some(index), seg) => AddressingMode::ImpliedBaseRel {
+                        seg: prefix.unwrap_or(seg),
+                        index,
+                        base,
+                    },
+                    (None, Some(index), seg) => AddressingMode::Implied {
+                        seg: prefix.unwrap_or(seg),
+                        index,
+                    },
+                    (Some(base), None, seg) => AddressingMode::BaseRel {
+                        seg: prefix.unwrap_or(seg),
+                        base,
+                    },
+                    (None, None, _) => unreachable!(),
+                }
+            }
+        }
+        0b01 => match decoded_rm {
+            (Some(base), Some(index), seg) => AddressingMode::DirectIndexedBaseRel {
+                seg: prefix.unwrap_or(seg),
+                addr: source.read_byte()? as i8 as i16 as u16,
+                index,
+                base,
+            },
+            (None, Some(index), seg) => AddressingMode::DirectIndexed {
+                seg: prefix.unwrap_or(seg),
+                addr: source.read_byte()? as i8 as i16 as u16,
+                index,
+            },
+            (Some(base), None, seg) => AddressingMode::DirectBaseRel {
+                seg: prefix.unwrap_or(seg),
+                addr: source.read_byte()? as i8 as i16 as u16,
+                base,
+            },
+            (None, None, _) => unreachable!(),
+        },
+        0b10 => match decoded_rm {
+            (Some(base), Some(index), seg) => AddressingMode::DirectIndexedBaseRel {
+                seg: prefix.unwrap_or(seg),
+                addr: source.read_word()?,
+                index,
+                base,
+            },
+            (None, Some(index), seg) => AddressingMode::DirectIndexed {
+                seg: prefix.unwrap_or(seg),
+                addr: source.read_word()?,
+                index,
+            },
+            (Some(base), None, seg) => AddressingMode::DirectBaseRel {
+                seg: prefix.unwrap_or(seg),
+                addr: source.read_word()?,
+                base,
+            },
+            (None, None, _) => unreachable!(),
+        },
+        0b11 => compile_reg(rm, width),
+        _ => unreachable!(),
+    };
+
+    Ok(amode)
+}
+
+fn compile_opcode_fn<B: Bus>(op: Opcode, width: OpWidth) -> Result<OpcodeFn<B>> {
+    macro_rules! with_witdth {
+        ($($seg:ident)::+) => {
+            match width {
+                OpWidth::W8 => $($seg)::+::<B, u8>,
+                OpWidth::W16 => $($seg)::+::<B, u16>,
+            }
+        };
+    }
+
+    let opcode_fn = match op {
+        Opcode::And => with_witdth!(execute::and),
+        Opcode::Jnz => with_witdth!(execute::jnz),
+        Opcode::Invalid => unreachable!("trying to compile invalid opcode"),
+    };
+
+    Ok(opcode_fn)
+}
