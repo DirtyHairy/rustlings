@@ -6,15 +6,14 @@
     "configurations": [
         {
             "name": "(lldb) Starten",
-            "type": "cppdbg",
+            "type": "lldb",
             "request": "launch",
-            "program": "${workspaceRoot}/target/debug/rustlings",
-            "args": ["view-levels", "${workspaceRoot}/data"],
-            "stopAtEntry": false,
-            "cwd": "/tmp",
-            "environment": [],
-            "externalConsole": false,
-            "MIMode": "lldb",
+            "program": "${workspaceRoot}/target/debug/rustlings-tools",
+            "args": [
+                "play",
+                "${workspaceRoot}/data"
+            ],
+            "cwd": "${workspaceRoot}",
         }
     ]
 }
