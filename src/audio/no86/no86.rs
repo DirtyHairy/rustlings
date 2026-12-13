@@ -49,10 +49,11 @@ impl Bus for EmuBus<'_> {
     }
 
     fn load16(&self, seg: u16, addr: u16) -> u16 {
-        let phys_addr = ((seg as u32) << 4) + addr as u32;
+        let phys_addr_lsb = ((seg as u32) << 4) + addr as u32;
+        let phys_addr_msb = ((seg as u32) << 4) + addr.wrapping_add(1) as u32;
 
-        let lsb = self.read_phys(phys_addr);
-        let msb = self.read_phys(phys_addr.wrapping_add(1));
+        let lsb = self.read_phys(phys_addr_lsb);
+        let msb = self.read_phys(phys_addr_msb);
 
         lsb as u16 | ((msb as u16) << 8)
     }
@@ -64,10 +65,11 @@ impl Bus for EmuBus<'_> {
     }
 
     fn store16(&mut self, seg: u16, addr: u16, val: u16) {
-        let phys_addr = ((seg as u32) << 4) + addr as u32;
+        let phys_addr_lsb = ((seg as u32) << 4) + addr as u32;
+        let phys_addr_msb = ((seg as u32) << 4) + addr.wrapping_add(1) as u32;
 
-        self.write_phys(phys_addr, val as u8);
-        self.write_phys(phys_addr.wrapping_add(1), (val >> 8) as u8);
+        self.write_phys(phys_addr_lsb, val as u8);
+        self.write_phys(phys_addr_msb, (val >> 8) as u8);
     }
 }
 
