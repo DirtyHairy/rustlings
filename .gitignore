@@ -2,6 +2,7 @@
 *.dat
 levels
 sections
+*.section.*
 *.txt
 
 .claude
