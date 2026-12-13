@@ -432,9 +432,11 @@ fn compile_opcode_fn<B: Bus>(op: Opcode, width: OpWidth) -> Result<OpcodeFn<B>> 
 
     let opcode_fn = match op {
         Opcode::And => generic_with_witdth!(execute::and),
+        Opcode::Call => generic_with_witdth!(execute::call),
         Opcode::Dec => with_witdth!(execute::dec8, execute::dec16),
         Opcode::Inc => with_witdth!(execute::inc8, execute::inc16),
         Opcode::Iret => execute::nop, // IRET is our exit condition, so no need to actually execute it
+        Opcode::Jmp => generic_with_witdth!(execute::jmp),
         Opcode::Jnz => generic_with_witdth!(execute::jnz),
         Opcode::Jz => generic_with_witdth!(execute::jz),
         Opcode::Mov => generic_with_witdth!(execute::mov),

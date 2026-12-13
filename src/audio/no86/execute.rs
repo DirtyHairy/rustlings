@@ -121,6 +121,20 @@ pub fn and<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     res.store(mode1, state, bus);
 }
 
+pub fn call<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+    mode1: &AddressingMode,
+    _mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    let offset = T::load_signed(mode1, state, bus);
+
+    let ip = state.get_ireg(IReg::Ip);
+    ip.push(state, bus);
+
+    state.set_ireg(IReg::Ip, ip.wrapping_add_signed(offset));
+}
+
 pub fn dec8<B: Bus>(
     mode1: &AddressingMode,
     _mode2: &AddressingMode,
@@ -183,6 +197,18 @@ pub fn inc16<B: Bus>(
 
     state.flags |= (((op ^ res) & 0x10) >> 4) << FLAG_POS_A;
     state.flags |= ((!op & (op ^ res) & 0x8000) >> 15) << FLAG_POS_O;
+}
+
+pub fn jmp<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+    mode1: &AddressingMode,
+    _mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    let offset = T::load_signed(mode1, state, bus);
+
+    let ip = state.get_ireg(IReg::Ip);
+    state.set_ireg(IReg::Ip, ip.wrapping_add_signed(offset));
 }
 
 pub fn jnz<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
