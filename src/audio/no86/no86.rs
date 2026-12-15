@@ -69,6 +69,27 @@ impl Bus for EmuBus<'_> {
         self.write_phys(phys_addr_lsb, val as u8);
         self.write_phys(phys_addr_msb, (val >> 8) as u8);
     }
+
+    fn io_load8(&self, port: u16) -> u8 {
+        println!("load from IO port {:#06x}", port);
+        0
+    }
+
+    fn io_load16(&self, port: u16) -> u16 {
+        let lsb = self.io_load8(port);
+        let msb = self.io_load8(port.wrapping_add(1));
+
+        lsb as u16 | ((msb as u16) << 8)
+    }
+
+    fn io_store8(&mut self, port: u16, val: u8) {
+        println!("write {:#04x} to IO port {:#06x}", val, port);
+    }
+
+    fn io_store16(&mut self, port: u16, val: u16) {
+        self.io_store8(port, val as u8);
+        self.io_store8(port.wrapping_add(1), (val >> 8) as u8);
+    }
 }
 
 struct DecodeSource<'a, 'b> {
@@ -137,7 +158,6 @@ impl Emulator {
             println!();
 
             instruction.execute(&mut state, &mut bus);
-            println!("{:#04x}", bus.read_phys(RAM_START + 0xed));
 
             println!("{}", state);
         }

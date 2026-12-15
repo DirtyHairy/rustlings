@@ -42,12 +42,14 @@ pub enum Opcode {
     And,
     Call,
     Dec,
+    In,
     Inc,
     Iret,
     Jmp,
     Jnz,
     Jz,
     Mov,
+    Out,
     Pop,
     Push,
 }
@@ -243,38 +245,95 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0x3f
     InstructionDesc::undefined(),
     // 0x40
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Inc,
+        OperandList::Unary(Operand::GReg(GReg::Ax)),
+        OpWidth::W16,
+    ),
     // 0x41
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Inc,
+        OperandList::Unary(Operand::GReg(GReg::Cx)),
+        OpWidth::W16,
+    ),
     // 0x42
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Inc,
+        OperandList::Unary(Operand::GReg(GReg::Dx)),
+        OpWidth::W16,
+    ),
     // 0x43
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Inc,
+        OperandList::Unary(Operand::GReg(GReg::Bx)),
+        OpWidth::W16,
+    ),
     // 0x44
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Inc,
+        OperandList::Unary(Operand::IReg(IReg::Sp)),
+        OpWidth::W16,
+    ),
     // 0x45
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Inc,
+        OperandList::Unary(Operand::IReg(IReg::Bp)),
+        OpWidth::W16,
+    ),
     // 0x46
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Inc,
+        OperandList::Unary(Operand::IReg(IReg::Si)),
+        OpWidth::W16,
+    ),
     // 0x47
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Inc,
+        OperandList::Unary(Operand::IReg(IReg::Di)),
+        OpWidth::W16,
+    ),
     // 0x48
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Dec,
+        OperandList::Unary(Operand::GReg(GReg::Ax)),
+        OpWidth::W16,
+    ),
     // 0x49
-    InstructionDesc::undefined(),
-    // 0x4a
-    InstructionDesc::undefined(),
-    // 0x4b
-    InstructionDesc::undefined(),
-    // 0x4c
-    InstructionDesc::undefined(),
-    // 0x4d
-    InstructionDesc::undefined(),
-    // 0x4e
-    InstructionDesc::undefined(),
-    // 0x4f
-    InstructionDesc::undefined(),
-    // 0x50
+    InstructionDesc::new(
+        Opcode::Dec,
+        OperandList::Unary(Operand::GReg(GReg::Cx)),
+        OpWidth::W16,
+    ), // 0x4a
+    InstructionDesc::new(
+        Opcode::Dec,
+        OperandList::Unary(Operand::GReg(GReg::Dx)),
+        OpWidth::W16,
+    ), // 0x4b
+    InstructionDesc::new(
+        Opcode::Dec,
+        OperandList::Unary(Operand::GReg(GReg::Bx)),
+        OpWidth::W16,
+    ), // 0x4c
+    InstructionDesc::new(
+        Opcode::Dec,
+        OperandList::Unary(Operand::IReg(IReg::Sp)),
+        OpWidth::W16,
+    ), // 0x4d
+    InstructionDesc::new(
+        Opcode::Dec,
+        OperandList::Unary(Operand::IReg(IReg::Bp)),
+        OpWidth::W16,
+    ), // 0x4e
+    InstructionDesc::new(
+        Opcode::Dec,
+        OperandList::Unary(Operand::IReg(IReg::Si)),
+        OpWidth::W16,
+    ), // 0x4f
+    InstructionDesc::new(
+        Opcode::Inc,
+        OperandList::Unary(Operand::IReg(IReg::Di)),
+        OpWidth::W16,
+    ), // 0x50
     InstructionDesc::new(
         Opcode::Push,
         OperandList::Unary(Operand::GReg(GReg::Ax)),
@@ -299,29 +358,77 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
         OpWidth::W16,
     ),
     // 0x54
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Push,
+        OperandList::Unary(Operand::IReg(IReg::Sp)),
+        OpWidth::W16,
+    ),
     // 0x55
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Push,
+        OperandList::Unary(Operand::IReg(IReg::Bp)),
+        OpWidth::W16,
+    ),
     // 0x56
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Push,
+        OperandList::Unary(Operand::IReg(IReg::Si)),
+        OpWidth::W16,
+    ),
     // 0x57
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Push,
+        OperandList::Unary(Operand::IReg(IReg::Di)),
+        OpWidth::W16,
+    ),
     // 0x58
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Pop,
+        OperandList::Unary(Operand::GReg(GReg::Ax)),
+        OpWidth::W16,
+    ),
     // 0x59
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Pop,
+        OperandList::Unary(Operand::GReg(GReg::Cx)),
+        OpWidth::W16,
+    ),
     // 0x5a
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Pop,
+        OperandList::Unary(Operand::GReg(GReg::Dx)),
+        OpWidth::W16,
+    ),
     // 0x5b
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Pop,
+        OperandList::Unary(Operand::GReg(GReg::Bx)),
+        OpWidth::W16,
+    ),
     // 0x5c
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Pop,
+        OperandList::Unary(Operand::IReg(IReg::Sp)),
+        OpWidth::W16,
+    ),
     // 0x5d
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Pop,
+        OperandList::Unary(Operand::IReg(IReg::Bp)),
+        OpWidth::W16,
+    ),
     // 0x5e
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Pop,
+        OperandList::Unary(Operand::IReg(IReg::Si)),
+        OpWidth::W16,
+    ),
     // 0x5f
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Pop,
+        OperandList::Unary(Operand::IReg(IReg::Si)),
+        OpWidth::W16,
+    ),
     // 0x60
     InstructionDesc::undefined(),
     // 0x61
@@ -719,13 +826,29 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
         OpWidth::W8,
     ),
     // 0xec
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::In,
+        OperandList::Binary(Operand::GRegLsb(GReg::Ax), Operand::GReg(GReg::Dx)),
+        OpWidth::W8,
+    ),
     // 0xed
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::In,
+        OperandList::Binary(Operand::GReg(GReg::Ax), Operand::GReg(GReg::Dx)),
+        OpWidth::W16,
+    ),
     // 0xee
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Out,
+        OperandList::Binary(Operand::GReg(GReg::Dx), Operand::GRegLsb(GReg::Ax)),
+        OpWidth::W8,
+    ),
     // 0xef
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Out,
+        OperandList::Binary(Operand::GReg(GReg::Dx), Operand::GReg(GReg::Ax)),
+        OpWidth::W16,
+    ),
     // 0xf0
     InstructionDesc::undefined(),
     // 0xf1

@@ -20,6 +20,9 @@ pub trait LoadStoreTarget<B: Bus> {
 
     fn push(&self, state: &mut State86, bus: &mut B);
     fn pop(state: &mut State86, bus: &mut B) -> Self;
+
+    fn io_load(port: u16, bus: &B) -> Self;
+    fn io_store(&self, port: u16, bus: &mut B);
 }
 
 impl<B: Bus> LoadStoreTarget<B> for u8 {
@@ -46,6 +49,14 @@ impl<B: Bus> LoadStoreTarget<B> for u8 {
 
         val
     }
+
+    fn io_load(port: u16, bus: &B) -> Self {
+        bus.io_load8(port)
+    }
+
+    fn io_store(&self, port: u16, bus: &mut B) {
+        bus.io_store8(port, *self);
+    }
 }
 
 impl<B: Bus> LoadStoreTarget<B> for u16 {
@@ -71,6 +82,14 @@ impl<B: Bus> LoadStoreTarget<B> for u16 {
         state.set_ireg(IReg::Sp, state.get_ireg(IReg::Sp).wrapping_add(2));
 
         val
+    }
+
+    fn io_load(port: u16, bus: &B) -> Self {
+        bus.io_load16(port)
+    }
+
+    fn io_store(&self, port: u16, bus: &mut B) {
+        bus.io_store16(port, *self);
     }
 }
 
@@ -272,4 +291,23 @@ pub fn mov<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     bus: &mut B,
 ) {
     T::load(mode2, state, bus).store(mode1, state, bus);
+}
+
+pub fn out<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    T::load(mode2, state, bus).io_store(u16::load(mode1, state, bus), bus);
+}
+
+pub fn op_in<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    let port = u16::load(mode2, state, bus);
+    T::io_load(port, bus).store(mode1, state, bus);
 }

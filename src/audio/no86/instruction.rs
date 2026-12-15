@@ -437,9 +437,11 @@ fn compile_opcode_fn<B: Bus>(op: Opcode, width: OpWidth) -> Result<OpcodeFn<B>> 
         Opcode::Inc => with_witdth!(execute::inc8, execute::inc16),
         Opcode::Iret => execute::nop, // IRET is our exit condition, so no need to actually execute it
         Opcode::Jmp => generic_with_witdth!(execute::jmp),
+        Opcode::In => generic_with_witdth!(execute::op_in),
         Opcode::Jnz => generic_with_witdth!(execute::jnz),
         Opcode::Jz => generic_with_witdth!(execute::jz),
         Opcode::Mov => generic_with_witdth!(execute::mov),
+        Opcode::Out => generic_with_witdth!(execute::out),
         Opcode::Pop => generic_with_witdth!(execute::pop),
         Opcode::Push => generic_with_witdth!(execute::push),
         Opcode::Grp4 | Opcode::Grp5 => {
