@@ -37,6 +37,7 @@ pub enum OpWidth {
 pub enum Opcode {
     #[default]
     Invalid,
+    Grp1,
     Grp4,
     Grp5,
     And,
@@ -48,13 +49,15 @@ pub enum Opcode {
     Jmp,
     Jnz,
     Jz,
+    Loop,
     Mov,
     Out,
     Pop,
     Push,
+    Ret,
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone, Copy, Default)]
 pub struct InstructionDesc {
     pub opcode: Opcode,
     pub operands: OperandList,
@@ -75,6 +78,50 @@ impl InstructionDesc {
             opcode: Opcode::Invalid,
             operands: OperandList::Nullary,
             width: OpWidth::W16,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+pub struct InstructionGrp {
+    pub opcode: Opcode,
+    pub operands: Option<OperandList>,
+    pub width: Option<OpWidth>,
+}
+
+#[allow(unused)]
+impl InstructionGrp {
+    const fn new(opcode: Opcode) -> Self {
+        Self {
+            opcode,
+            operands: None,
+            width: None,
+        }
+    }
+
+    const fn with_operands(self, operands: OperandList) -> Self {
+        Self {
+            operands: Some(operands),
+            ..self
+        }
+    }
+
+    const fn with_width(self, width: OpWidth) -> Self {
+        Self {
+            width: Some(width),
+            ..self
+        }
+    }
+
+    const fn undefined() -> Self {
+        Self::new(Opcode::Invalid)
+    }
+
+    pub fn merge(&self, desc: &InstructionDesc) -> InstructionDesc {
+        InstructionDesc {
+            opcode: self.opcode,
+            operands: self.operands.unwrap_or(desc.operands),
+            width: self.width.unwrap_or(desc.width),
         }
     }
 }
@@ -183,7 +230,7 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0x24
     InstructionDesc::new(
         Opcode::And,
-        OperandList::Binary(Operand::GReg(GReg::Ax), Operand::Immediate),
+        OperandList::Binary(Operand::GRegLsb(GReg::Ax), Operand::Immediate),
         OpWidth::W8,
     ),
     // 0x25
@@ -502,7 +549,11 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0x7f
     InstructionDesc::undefined(),
     // 0x80
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Grp1,
+        OperandList::Binary(Operand::ModRM, Operand::Immediate),
+        OpWidth::W8,
+    ),
     // 0x81
     InstructionDesc::undefined(),
     // 0x82
@@ -732,7 +783,7 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0xc2
     InstructionDesc::undefined(),
     // 0xc3
-    InstructionDesc::undefined(),
+    InstructionDesc::new(Opcode::Ret, OperandList::Nullary, OpWidth::W16),
     // 0xc4
     InstructionDesc::undefined(),
     // 0xc5
@@ -794,7 +845,11 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0xe1
     InstructionDesc::undefined(),
     // 0xe2
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Loop,
+        OperandList::Unary(Operand::Immediate),
+        OpWidth::W8,
+    ),
     // 0xe3
     InstructionDesc::undefined(),
     // 0xe4
@@ -891,48 +946,59 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     ),
 ];
 
-pub const INSTRUCTIONS_GRP4: [InstructionDesc; 8] = [
+pub const INSTRUCTIONS_GRP1: [InstructionGrp; 8] = [
     // 0x00
-    InstructionDesc::new(Opcode::Inc, OperandList::Unary(Operand::ModRM), OpWidth::W8),
+    InstructionGrp::new(Opcode::And),
     // 0x01
-    InstructionDesc::new(Opcode::Dec, OperandList::Unary(Operand::ModRM), OpWidth::W8),
+    InstructionGrp::undefined(),
     // 0x02
-    InstructionDesc::undefined(),
+    InstructionGrp::undefined(),
     // 0x03
-    InstructionDesc::undefined(),
+    InstructionGrp::undefined(),
     // 0x04
-    InstructionDesc::undefined(),
+    InstructionGrp::new(Opcode::And),
     // 0x05
-    InstructionDesc::undefined(),
+    InstructionGrp::undefined(),
     // 0x06
-    InstructionDesc::undefined(),
+    InstructionGrp::undefined(),
     // 0x07
-    InstructionDesc::undefined(),
+    InstructionGrp::undefined(),
 ];
 
-pub const INSTRUCTIONS_GRP5: [InstructionDesc; 8] = [
+pub const INSTRUCTIONS_GRP4: [InstructionGrp; 8] = [
     // 0x00
-    InstructionDesc::new(
-        Opcode::Inc,
-        OperandList::Unary(Operand::ModRM),
-        OpWidth::W16,
-    ),
+    InstructionGrp::new(Opcode::Inc),
     // 0x01
-    InstructionDesc::new(
-        Opcode::Dec,
-        OperandList::Unary(Operand::ModRM),
-        OpWidth::W16,
-    ),
+    InstructionGrp::new(Opcode::Dec),
     // 0x02
-    InstructionDesc::undefined(),
+    InstructionGrp::undefined(),
     // 0x03
-    InstructionDesc::undefined(),
+    InstructionGrp::undefined(),
     // 0x04
-    InstructionDesc::undefined(),
+    InstructionGrp::undefined(),
     // 0x05
-    InstructionDesc::undefined(),
+    InstructionGrp::undefined(),
     // 0x06
-    InstructionDesc::undefined(),
+    InstructionGrp::undefined(),
     // 0x07
-    InstructionDesc::undefined(),
+    InstructionGrp::undefined(),
+];
+
+pub const INSTRUCTIONS_GRP5: [InstructionGrp; 8] = [
+    // 0x00
+    InstructionGrp::new(Opcode::Inc),
+    // 0x01
+    InstructionGrp::new(Opcode::Dec),
+    // 0x02
+    InstructionGrp::undefined(),
+    // 0x03
+    InstructionGrp::undefined(),
+    // 0x04
+    InstructionGrp::undefined(),
+    // 0x05
+    InstructionGrp::undefined(),
+    // 0x06
+    InstructionGrp::undefined(),
+    // 0x07
+    InstructionGrp::undefined(),
 ];

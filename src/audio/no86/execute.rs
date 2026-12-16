@@ -3,7 +3,7 @@ use num_traits::PrimInt;
 use crate::audio::no86::{
     addressing_mode::AddressingMode,
     bus::Bus,
-    register::{IReg, SReg},
+    register::{GReg, IReg, SReg},
     state::{
         FLAG_A, FLAG_C, FLAG_O, FLAG_P, FLAG_POS_A, FLAG_POS_O, FLAG_POS_P, FLAG_POS_S, FLAG_S,
         FLAG_Z, State86,
@@ -186,6 +186,16 @@ pub fn dec16<B: Bus>(
     state.flags |= ((op & (op ^ res) & 0x8000) >> 15) << FLAG_POS_O;
 }
 
+pub fn op_in<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    let port = u16::load(mode2, state, bus);
+    T::io_load(port, bus).store(mode1, state, bus);
+}
+
 pub fn inc8<B: Bus>(
     mode1: &AddressingMode,
     _mode2: &AddressingMode,
@@ -218,6 +228,7 @@ pub fn inc16<B: Bus>(
     state.flags |= ((!op & (op ^ res) & 0x8000) >> 15) << FLAG_POS_O;
 }
 
+#[inline]
 pub fn jmp<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     mode1: &AddressingMode,
     _mode2: &AddressingMode,
@@ -232,30 +243,40 @@ pub fn jmp<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
 
 pub fn jnz<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     mode1: &AddressingMode,
-    _mode2: &AddressingMode,
+    mode2: &AddressingMode,
     state: &mut State86,
     bus: &mut B,
 ) {
     if state.flags & FLAG_Z == 0 {
-        let offset = T::load_signed(mode1, state, bus);
-
-        let ip = state.get_ireg(IReg::Ip);
-        state.set_ireg(IReg::Ip, ip.wrapping_add_signed(offset));
+        jmp::<B, T>(mode1, mode2, state, bus);
     }
 }
 
 pub fn jz<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     mode1: &AddressingMode,
-    _mode2: &AddressingMode,
+    mode2: &AddressingMode,
     state: &mut State86,
     bus: &mut B,
 ) {
     if state.flags & FLAG_Z != 0 {
-        let offset = T::load_signed(mode1, state, bus);
-
-        let ip = state.get_ireg(IReg::Ip);
-        state.set_ireg(IReg::Ip, ip.wrapping_add_signed(offset));
+        jmp::<B, T>(mode1, mode2, state, bus);
     }
+}
+
+pub fn op_loop<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    let cx = state.get_greg(GReg::Cx).wrapping_sub(1);
+    state.set_greg(GReg::Cx, cx);
+
+    if cx == 0 {
+        return;
+    }
+
+    jmp::<B, T>(mode1, mode2, state, bus);
 }
 
 pub fn nop<B: Bus>(
@@ -302,12 +323,12 @@ pub fn out<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     T::load(mode2, state, bus).io_store(u16::load(mode1, state, bus), bus);
 }
 
-pub fn op_in<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
-    mode1: &AddressingMode,
-    mode2: &AddressingMode,
+pub fn ret<B: Bus>(
+    _mode1: &AddressingMode,
+    _mode2: &AddressingMode,
     state: &mut State86,
     bus: &mut B,
 ) {
-    let port = u16::load(mode2, state, bus);
-    T::io_load(port, bus).store(mode1, state, bus);
+    let ip = u16::pop(state, bus);
+    state.set_ireg(IReg::Ip, ip);
 }

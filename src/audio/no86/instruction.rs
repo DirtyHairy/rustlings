@@ -5,9 +5,8 @@ use crate::audio::no86::{
     bus::Bus,
     execute,
     instruction_desc::{
-        INSTRUCTIONS, INSTRUCTIONS_GRP4, INSTRUCTIONS_GRP5, InstructionDesc, OpWidth,
-        Opcode::{self, Grp4, Grp5},
-        Operand,
+        INSTRUCTIONS, INSTRUCTIONS_GRP1, INSTRUCTIONS_GRP4, INSTRUCTIONS_GRP5, InstructionDesc,
+        OpWidth, Opcode, Operand,
         OperandList::{self, Unary},
     },
     register::{GReg, IReg, SReg},
@@ -61,19 +60,27 @@ pub type OpcodeFn<B> =
     fn(mode1: &AddressingMode, mode2: &AddressingMode, state: &mut State86, bus: &mut B);
 
 pub struct Instruction<B: Bus> {
-    desc: &'static InstructionDesc,
+    opcode: Opcode,
 
     mode1: AddressingMode,
     mode2: AddressingMode,
+
     #[allow(unused)]
     rep: RepType,
-    prefix: Option<SReg>,
 
     opcode_fn: OpcodeFn<B>,
 }
 
+pub struct InstructionMetadata {
+    desc: InstructionDesc,
+
+    mode1: AddressingMode,
+    mode2: AddressingMode,
+    prefix: Option<SReg>,
+}
+
 impl<B: Bus> Instruction<B> {
-    pub fn decode<S: ProgramSource>(source: &mut S) -> Result<Self> {
+    pub fn decode<S: ProgramSource>(source: &mut S) -> Result<(Self, InstructionMetadata)> {
         macro_rules! op_mod_any {
             () => {
                 Operand::ModRM | Operand::ModReg | Operand::ModSReg
@@ -110,7 +117,7 @@ impl<B: Bus> Instruction<B> {
             bail!("REP is not supported");
         }
 
-        let mut desc = &INSTRUCTIONS[instruction as usize];
+        let mut desc = INSTRUCTIONS[instruction as usize];
 
         let mut modrm: u8 = 0;
         let mut grp: u8 = 0;
@@ -122,10 +129,11 @@ impl<B: Bus> Instruction<B> {
             grp = (modrm >> 3) & 0x07;
         }
 
-        desc = match desc.opcode {
-            Grp4 => &INSTRUCTIONS_GRP4[grp as usize],
-            Grp5 => &INSTRUCTIONS_GRP5[grp as usize],
-            _ => desc,
+        match desc.opcode {
+            Opcode::Grp1 => desc = INSTRUCTIONS_GRP1[grp as usize].merge(&desc),
+            Opcode::Grp4 => desc = INSTRUCTIONS_GRP4[grp as usize].merge(&desc),
+            Opcode::Grp5 => desc = INSTRUCTIONS_GRP5[grp as usize].merge(&desc),
+            _ => (),
         };
 
         if desc.opcode == Opcode::Invalid {
@@ -180,32 +188,44 @@ impl<B: Bus> Instruction<B> {
 
         let opcode_fn = compile_opcode_fn(desc.opcode, desc.width)?;
 
-        Ok(Self {
-            desc,
+        let instruction = Self {
+            opcode: desc.opcode,
             rep,
-            prefix,
             mode1,
             mode2,
             opcode_fn,
-        })
+        };
+
+        let metadata = InstructionMetadata {
+            desc,
+            mode1,
+            mode2,
+            prefix,
+        };
+
+        Ok((instruction, metadata))
     }
 
     pub fn is_iret(&self) -> bool {
-        self.desc.opcode == Opcode::Iret
+        self.opcode == Opcode::Iret
     }
 
     pub fn execute(&self, state: &mut State86, bus: &mut B) {
         (self.opcode_fn)(&self.mode1, &self.mode2, state, bus);
     }
+}
 
+impl InstructionMetadata {
     pub fn disassemble(&self) -> String {
         match self.desc.operands {
             OperandList::Nullary => format!("{}", self.desc.opcode),
-            OperandList::Unary(_) => format!(
-                "{} {}",
-                self.desc.opcode,
-                self.mode1.disassemble(self.prefix)
-            ),
+            OperandList::Unary(_) => {
+                format!(
+                    "{} {}",
+                    self.desc.opcode,
+                    self.mode1.disassemble(self.prefix)
+                )
+            }
             OperandList::Binary(_, _) => format!(
                 "{} {},{}",
                 self.desc.opcode,
@@ -441,10 +461,12 @@ fn compile_opcode_fn<B: Bus>(op: Opcode, width: OpWidth) -> Result<OpcodeFn<B>> 
         Opcode::Jnz => generic_with_witdth!(execute::jnz),
         Opcode::Jz => generic_with_witdth!(execute::jz),
         Opcode::Mov => generic_with_witdth!(execute::mov),
+        Opcode::Loop => generic_with_witdth!(execute::op_loop),
         Opcode::Out => generic_with_witdth!(execute::out),
         Opcode::Pop => generic_with_witdth!(execute::pop),
         Opcode::Push => generic_with_witdth!(execute::push),
-        Opcode::Grp4 | Opcode::Grp5 => {
+        Opcode::Ret => execute::ret,
+        Opcode::Grp1 | Opcode::Grp4 | Opcode::Grp5 => {
             unreachable!("trying to compile partially decoded group opcode")
         }
         Opcode::Invalid => unreachable!("trying to compile invalid opcode"),

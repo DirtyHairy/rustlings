@@ -27,7 +27,7 @@ impl BaseReg {
     }
 }
 
-#[derive(strum::Display)]
+#[derive(Clone, Copy, strum::Display)]
 pub enum AddressingMode {
     Invalid,
     Immediate {

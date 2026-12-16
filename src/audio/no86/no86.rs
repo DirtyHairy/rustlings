@@ -144,7 +144,7 @@ impl Emulator {
                 state: &mut state,
             };
 
-            let instruction = Instruction::decode(&mut source)?;
+            let (instruction, metadata) = Instruction::decode(&mut source)?;
 
             if instruction.is_iret() {
                 println!();
@@ -154,7 +154,7 @@ impl Emulator {
             }
 
             println!();
-            println!("{}", instruction.disassemble());
+            println!("{}", metadata.disassemble());
             println!();
 
             instruction.execute(&mut state, &mut bus);
