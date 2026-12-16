@@ -83,7 +83,13 @@ impl<B: Bus> Instruction<B> {
     pub fn decode<S: ProgramSource>(source: &mut S) -> Result<(Self, InstructionMetadata)> {
         macro_rules! op_mod_any {
             () => {
-                Operand::ModRM | Operand::ModReg | Operand::ModSReg
+                Operand::ModRM | Operand::ModReg | Operand::ModSReg | Operand::ModM
+            };
+        }
+
+        macro_rules! op_mod_mem {
+            () => {
+                Operand::ModRM | Operand::ModM
             };
         }
 
@@ -144,10 +150,14 @@ impl<B: Bus> Instruction<B> {
             );
         }
 
+        if desc.opcode == Opcode::Lea {
+            println!("lea");
+        }
+
         let mut mode_mem: Option<AddressingMode> = None;
         if matches!(
             desc.operands,
-            Unary(Operand::ModRM) | op_list_binary_unordered!(Operand::ModRM, _)
+            Unary(op_mod_mem!()) | op_list_binary_unordered!(op_mod_mem!(), _)
         ) {
             mode_mem = Some(compile_modrm_mem(modrm, &mut source, desc.width, prefix)?);
         }
@@ -158,7 +168,7 @@ impl<B: Bus> Instruction<B> {
                 compile_operand(op, &mut source, desc.width, prefix, modrm, mode_mem)?,
                 AddressingMode::Invalid,
             ),
-            OperandList::Binary(op1, Operand::ModRM) => (
+            OperandList::Binary(op1, op_mod_mem!()) => (
                 compile_operand(op1, &mut source, desc.width, prefix, modrm, None)?,
                 compile_operand(
                     Operand::ModRM,
@@ -169,7 +179,7 @@ impl<B: Bus> Instruction<B> {
                     mode_mem,
                 )?,
             ),
-            OperandList::Binary(Operand::ModRM, op2) => (
+            OperandList::Binary(op_mod_mem!(), op2) => (
                 compile_operand(
                     Operand::ModRM,
                     &mut source,
@@ -257,6 +267,13 @@ fn compile_operand<S: ProgramSource>(
                 source.read_word()?
             },
         },
+        Operand::Indexed(ireg, sreg) => AddressingMode::Indexed {
+            seg: prefix.unwrap_or(sreg),
+            index: ireg,
+        },
+        Operand::ImmediateSignExtend => AddressingMode::Immediate {
+            val: source.read_byte()? as i8 as i16 as u16,
+        },
         Operand::Relative => AddressingMode::Direct {
             seg: prefix.unwrap_or(SReg::Ds),
             addr: source.read_word()?,
@@ -271,6 +288,13 @@ fn compile_operand<S: ProgramSource>(
             index: super::register::IReg::Ip,
         },
         Operand::ModRM => amode_mem.unwrap(),
+        Operand::ModM => {
+            if (modrm >> 6) != 0b11 {
+                amode_mem.unwrap()
+            } else {
+                bail!("only memory addressing allowed here");
+            }
+        }
         Operand::ModReg => compile_modrm_reg(modrm, width),
         Operand::ModSReg => compile_modrm_sreg(modrm),
     };
@@ -374,7 +398,7 @@ fn compile_modrm_mem<S: ProgramSource>(
                         index,
                         base,
                     },
-                    (None, Some(index), seg) => AddressingMode::Implied {
+                    (None, Some(index), seg) => AddressingMode::Indexed {
                         seg: prefix.unwrap_or(seg),
                         index,
                     },
@@ -451,6 +475,7 @@ fn compile_opcode_fn<B: Bus>(op: Opcode, width: OpWidth) -> Result<OpcodeFn<B>> 
     }
 
     let opcode_fn = match op {
+        Opcode::Add => with_witdth!(execute::add8, execute::add16),
         Opcode::And => generic_with_witdth!(execute::and),
         Opcode::Call => generic_with_witdth!(execute::call),
         Opcode::Cmp => with_witdth!(execute::cmp8, execute::cmp16),
@@ -461,8 +486,11 @@ fn compile_opcode_fn<B: Bus>(op: Opcode, width: OpWidth) -> Result<OpcodeFn<B>> 
         Opcode::In => generic_with_witdth!(execute::in_op),
         Opcode::Jnz => generic_with_witdth!(execute::jnz),
         Opcode::Jz => generic_with_witdth!(execute::jz),
+        Opcode::Lea => execute::lea,
+        Opcode::Lods => generic_with_witdth!(execute::lods),
         Opcode::Mov => generic_with_witdth!(execute::mov),
         Opcode::Loop => generic_with_witdth!(execute::loop_op),
+        Opcode::Nop => execute::nop,
         Opcode::Out => generic_with_witdth!(execute::out),
         Opcode::Pop => generic_with_witdth!(execute::pop),
         Opcode::Push => generic_with_witdth!(execute::push),

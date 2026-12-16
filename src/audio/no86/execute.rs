@@ -5,8 +5,8 @@ use crate::audio::no86::{
     bus::Bus,
     register::{GReg, IReg, SReg},
     state::{
-        FLAG_A, FLAG_C, FLAG_O, FLAG_P, FLAG_POS_A, FLAG_POS_C, FLAG_POS_O, FLAG_POS_P, FLAG_POS_S,
-        FLAG_S, FLAG_Z, State86,
+        FLAG_A, FLAG_C, FLAG_D, FLAG_O, FLAG_P, FLAG_POS_A, FLAG_POS_C, FLAG_POS_O, FLAG_POS_P,
+        FLAG_POS_S, FLAG_S, FLAG_Z, State86,
     },
 };
 
@@ -180,6 +180,75 @@ fn sub16_impl<B: Bus>(
     res16
 }
 
+#[inline]
+pub fn add8_impl<B: Bus>(
+    carry: u8,
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    let op1 = u8::load(mode1, state, bus);
+    let op2 = u8::load(mode2, state, bus);
+
+    let res16 = (op1 as u16) + (op2 as u16) + (carry as u16 & 0x01);
+    let res8 = res16 as u8;
+
+    res8.update_flags_psz(state);
+
+    let cf = res16 & 0x0100;
+    let af = ((op1 ^ op2 ^ res8) & 0x10) as u16;
+    let of = ((!(op1 ^ op2) & (op1 ^ res8)) & 0x80) as u16;
+
+    state.flags |= (cf >> 8 << FLAG_POS_C) | (af >> 4 << FLAG_POS_A) | (of >> 7 << FLAG_POS_O);
+
+    res8.store(mode1, state, bus);
+}
+
+#[inline]
+pub fn add16_impl<B: Bus>(
+    carry: u8,
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    let op1 = u16::load(mode1, state, bus);
+    let op2 = u16::load(mode2, state, bus);
+
+    let res32 = (op1 as u32) + (op2 as u32) + (carry as u32 & 0x01);
+    let res16 = res32 as u16;
+
+    res16.update_flags_psz(state);
+
+    let cf = res32 & 0x00010000;
+    let af = (op1 ^ op2 ^ res16) & 0x10;
+    let of = (!(op1 ^ op2) & (op1 ^ res16)) & 0x8000;
+
+    state.flags |=
+        (((cf >> 16) as u16) << FLAG_POS_C) | (af >> 4 << FLAG_POS_A) | (of >> 15 << FLAG_POS_O);
+
+    res16.store(mode1, state, bus);
+}
+
+pub fn add8<B: Bus>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    add8_impl(0, mode1, mode2, state, bus);
+}
+
+pub fn add16<B: Bus>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    add16_impl(0, mode1, mode2, state, bus);
+}
+
 pub fn and<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     mode1: &AddressingMode,
     mode2: &AddressingMode,
@@ -331,6 +400,35 @@ pub fn jz<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     if state.flags & FLAG_Z != 0 {
         jmp::<B, T>(mode1, mode2, state, bus);
     }
+}
+
+pub fn lea<B: Bus>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    mode2.address(state).1.store(mode1, state, bus);
+}
+
+pub fn lods<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    let val = T::load(mode2, state, bus);
+
+    let si = state.get_ireg(IReg::Si);
+    let next_si = if state.flags & FLAG_D == 0 {
+        si.wrapping_add(size_of::<T>() as u16)
+    } else {
+        si.wrapping_sub(size_of::<T>() as u16)
+    };
+
+    state.set_ireg(IReg::Si, next_si);
+
+    val.store(mode1, state, bus);
 }
 
 pub fn loop_op<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(

@@ -5,11 +5,14 @@ use crate::audio::no86::register::{GReg, IReg, SReg};
 
 pub enum Operand {
     ModRM,
+    ModM,
     ModReg,
     ModSReg,
     Jump,
     Relative,
     Immediate,
+    ImmediateSignExtend,
+    Indexed(IReg, SReg),
     GReg(GReg),
     GRegMsb(GReg),
     GRegLsb(GReg),
@@ -40,6 +43,7 @@ pub enum Opcode {
     Grp1,
     Grp4,
     Grp5,
+    Add,
     And,
     Call,
     Cmp,
@@ -50,8 +54,11 @@ pub enum Opcode {
     Jmp,
     Jnz,
     Jz,
+    Lea,
+    Lods,
     Loop,
     Mov,
+    Nop,
     Out,
     Pop,
     Push,
@@ -605,11 +612,23 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
         OpWidth::W8,
     ),
     // 0x81
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Grp1,
+        OperandList::Binary(Operand::ModRM, Operand::Immediate),
+        OpWidth::W16,
+    ),
     // 0x82
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Grp1,
+        OperandList::Binary(Operand::ModRM, Operand::Immediate),
+        OpWidth::W8,
+    ),
     // 0x83
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Grp1,
+        OperandList::Binary(Operand::ModRM, Operand::ImmediateSignExtend),
+        OpWidth::W16,
+    ),
     // 0x84
     InstructionDesc::undefined(),
     // 0x85
@@ -645,13 +664,17 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0x8c
     InstructionDesc::undefined(),
     // 0x8d
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Lea,
+        OperandList::Binary(Operand::ModReg, Operand::ModM),
+        OpWidth::W16,
+    ),
     // 0x8e
     InstructionDesc::undefined(),
     // 0x8f
     InstructionDesc::undefined(),
     // 0x90
-    InstructionDesc::undefined(),
+    InstructionDesc::new(Opcode::Nop, OperandList::Nullary, OpWidth::W8),
     // 0x91
     InstructionDesc::undefined(),
     // 0x92
@@ -723,9 +746,23 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0xab
     InstructionDesc::undefined(),
     // 0xac
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Lods,
+        OperandList::Binary(
+            Operand::GRegLsb(GReg::Ax),
+            Operand::Indexed(IReg::Si, SReg::Ds),
+        ),
+        OpWidth::W8,
+    ),
     // 0xad
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Lods,
+        OperandList::Binary(
+            Operand::GReg(GReg::Ax),
+            Operand::Indexed(IReg::Si, SReg::Ds),
+        ),
+        OpWidth::W16,
+    ),
     // 0xae
     InstructionDesc::undefined(),
     // 0xaf
@@ -839,9 +876,17 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0xc5
     InstructionDesc::undefined(),
     // 0xc6
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Mov,
+        OperandList::Binary(Operand::ModRM, Operand::Immediate),
+        OpWidth::W8,
+    ),
     // 0xc7
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Mov,
+        OperandList::Binary(Operand::ModRM, Operand::Immediate),
+        OpWidth::W16,
+    ),
     // 0xc8
     InstructionDesc::undefined(),
     // 0xc9
@@ -998,7 +1043,7 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
 
 pub const INSTRUCTIONS_GRP1: [InstructionGrp; 8] = [
     // 0x00
-    InstructionGrp::new(Opcode::And),
+    InstructionGrp::new(Opcode::Add),
     // 0x01
     InstructionGrp::undefined(),
     // 0x02
