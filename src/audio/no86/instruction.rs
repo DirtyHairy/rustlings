@@ -453,19 +453,21 @@ fn compile_opcode_fn<B: Bus>(op: Opcode, width: OpWidth) -> Result<OpcodeFn<B>> 
     let opcode_fn = match op {
         Opcode::And => generic_with_witdth!(execute::and),
         Opcode::Call => generic_with_witdth!(execute::call),
+        Opcode::Cmp => with_witdth!(execute::cmp8, execute::cmp16),
         Opcode::Dec => with_witdth!(execute::dec8, execute::dec16),
         Opcode::Inc => with_witdth!(execute::inc8, execute::inc16),
         Opcode::Iret => execute::nop, // IRET is our exit condition, so no need to actually execute it
         Opcode::Jmp => generic_with_witdth!(execute::jmp),
-        Opcode::In => generic_with_witdth!(execute::op_in),
+        Opcode::In => generic_with_witdth!(execute::in_op),
         Opcode::Jnz => generic_with_witdth!(execute::jnz),
         Opcode::Jz => generic_with_witdth!(execute::jz),
         Opcode::Mov => generic_with_witdth!(execute::mov),
-        Opcode::Loop => generic_with_witdth!(execute::op_loop),
+        Opcode::Loop => generic_with_witdth!(execute::loop_op),
         Opcode::Out => generic_with_witdth!(execute::out),
         Opcode::Pop => generic_with_witdth!(execute::pop),
         Opcode::Push => generic_with_witdth!(execute::push),
         Opcode::Ret => execute::ret,
+        Opcode::Xor => generic_with_witdth!(execute::xor),
         Opcode::Grp1 | Opcode::Grp4 | Opcode::Grp5 => {
             unreachable!("trying to compile partially decoded group opcode")
         }

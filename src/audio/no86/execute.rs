@@ -5,8 +5,8 @@ use crate::audio::no86::{
     bus::Bus,
     register::{GReg, IReg, SReg},
     state::{
-        FLAG_A, FLAG_C, FLAG_O, FLAG_P, FLAG_POS_A, FLAG_POS_O, FLAG_POS_P, FLAG_POS_S, FLAG_S,
-        FLAG_Z, State86,
+        FLAG_A, FLAG_C, FLAG_O, FLAG_P, FLAG_POS_A, FLAG_POS_C, FLAG_POS_O, FLAG_POS_P, FLAG_POS_S,
+        FLAG_S, FLAG_Z, State86,
     },
 };
 
@@ -125,16 +125,68 @@ impl FlagTargetUnary for u16 {
     }
 }
 
+#[inline]
+fn sub8_impl<B: Bus>(
+    borrow: u8,
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) -> u8 {
+    let op1 = u8::load(mode1, state, bus);
+    let op2 = u8::load(mode2, state, bus);
+
+    let res16 = (op1 as u16)
+        .wrapping_sub(op2 as u16)
+        .wrapping_sub(borrow as u16 & 0x01);
+    let res8 = res16 as u8;
+
+    res8.update_flags_psz(state);
+
+    let cf = res16 & 0x0100;
+    let of = (((op1 ^ op2) & (op1 ^ res8)) & 0x80) as u16;
+    let af = ((op1 ^ op2 ^ res8) & 0x10) as u16;
+
+    state.flags |= (cf >> 8 << FLAG_POS_C) | (of >> 7 << FLAG_POS_O) | (af >> 4 << FLAG_POS_A);
+
+    res8
+}
+
+#[inline]
+fn sub16_impl<B: Bus>(
+    borrow: u8,
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) -> u16 {
+    let op1 = u16::load(mode1, state, bus);
+    let op2 = u16::load(mode2, state, bus);
+
+    let res32 = (op1 as u32)
+        .wrapping_sub(op2 as u32)
+        .wrapping_sub(borrow as u32 & 0x01);
+    let res16 = res32 as u16;
+
+    res16.update_flags_psz(state);
+
+    let cf = res32 & 0x00010000;
+    let of = ((op1 ^ op2) & (op1 ^ res16)) & 0x8000;
+    let af = (op1 ^ op2 ^ res16) & 0x10;
+
+    state.flags |=
+        (((cf >> 16) as u16) << FLAG_POS_C) | (of >> 15 << FLAG_POS_O) | (af >> 4 << FLAG_POS_A);
+
+    res16
+}
+
 pub fn and<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     mode1: &AddressingMode,
     mode2: &AddressingMode,
     state: &mut State86,
     bus: &mut B,
 ) {
-    let op1 = T::load(mode1, state, bus);
-    let op2 = T::load(mode2, state, bus);
-
-    let res = op1 & op2;
+    let res = T::load(mode1, state, bus) & T::load(mode2, state, bus);
 
     res.update_flags_psz(state);
     res.store(mode1, state, bus);
@@ -152,6 +204,24 @@ pub fn call<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     ip.push(state, bus);
 
     state.set_ireg(IReg::Ip, ip.wrapping_add_signed(offset));
+}
+
+pub fn cmp8<B: Bus>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    sub8_impl(0, mode1, mode2, state, bus);
+}
+
+pub fn cmp16<B: Bus>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    sub16_impl(0, mode1, mode2, state, bus);
 }
 
 pub fn dec8<B: Bus>(
@@ -186,7 +256,7 @@ pub fn dec16<B: Bus>(
     state.flags |= ((op & (op ^ res) & 0x8000) >> 15) << FLAG_POS_O;
 }
 
-pub fn op_in<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+pub fn in_op<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     mode1: &AddressingMode,
     mode2: &AddressingMode,
     state: &mut State86,
@@ -263,7 +333,7 @@ pub fn jz<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     }
 }
 
-pub fn op_loop<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+pub fn loop_op<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     mode1: &AddressingMode,
     mode2: &AddressingMode,
     state: &mut State86,
@@ -331,4 +401,16 @@ pub fn ret<B: Bus>(
 ) {
     let ip = u16::pop(state, bus);
     state.set_ireg(IReg::Ip, ip);
+}
+
+pub fn xor<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    let res = T::load(mode1, state, bus) ^ T::load(mode2, state, bus);
+
+    res.update_flags_psz(state);
+    res.store(mode1, state, bus);
 }

@@ -150,6 +150,8 @@ impl Emulator {
                 println!();
                 println!("stopped at IRET");
                 println!("memory: 0xed = {:#04x}", bus.ram[0xed]);
+                println!("memory: 0xf0 = {:#04x}", bus.ram[0xf0]);
+                println!("memory: 0xee = {:#04x}", bus.ram[0xee]);
                 return Ok(());
             }
 
