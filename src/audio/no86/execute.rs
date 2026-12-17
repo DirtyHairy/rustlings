@@ -380,24 +380,24 @@ pub fn jmp<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     state.set_ireg(IReg::Ip, ip.wrapping_add_signed(offset));
 }
 
-pub fn jnz<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+pub fn jx<const FLAG_POS: u16, B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     mode1: &AddressingMode,
     mode2: &AddressingMode,
     state: &mut State86,
     bus: &mut B,
 ) {
-    if state.flags & FLAG_Z == 0 {
+    if state.flags & (1 << FLAG_POS) != 0 {
         jmp::<B, T>(mode1, mode2, state, bus);
     }
 }
 
-pub fn jz<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+pub fn jnx<const FLAG_POS: u16, B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     mode1: &AddressingMode,
     mode2: &AddressingMode,
     state: &mut State86,
     bus: &mut B,
 ) {
-    if state.flags & FLAG_Z != 0 {
+    if state.flags & (1 << FLAG_POS) == 0 {
         jmp::<B, T>(mode1, mode2, state, bus);
     }
 }
@@ -491,6 +491,18 @@ pub fn out<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     T::load(mode2, state, bus).io_store(u16::load(mode1, state, bus), bus);
 }
 
+pub fn or<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    let res = T::load(mode1, state, bus) | T::load(mode2, state, bus);
+
+    res.update_flags_psz(state);
+    res.store(mode1, state, bus);
+}
+
 pub fn ret<B: Bus>(
     _mode1: &AddressingMode,
     _mode2: &AddressingMode,
@@ -499,6 +511,26 @@ pub fn ret<B: Bus>(
 ) {
     let ip = u16::pop(state, bus);
     state.set_ireg(IReg::Ip, ip);
+}
+
+pub fn sub8<B: Bus>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    let res = sub8_impl(0, mode1, mode2, state, bus);
+    res.store(mode1, state, bus);
+}
+
+pub fn sub16<B: Bus>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    let res = sub16_impl(0, mode1, mode2, state, bus);
+    res.store(mode1, state, bus);
 }
 
 pub fn xor<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(

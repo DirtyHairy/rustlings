@@ -25,6 +25,10 @@ pub const FLAG_I: u16 = 1 << FLAG_POS_I;
 pub const FLAG_D: u16 = 1 << FLAG_POS_D;
 pub const FLAG_O: u16 = 1 << FLAG_POS_O;
 
+pub const FLAG_CHARS: &[char] = &[
+    'c', '.', 'p', '.', 'a', '.', 'z', 's', 't', 'i', 'd', 'o', '.', '.', '.', '.',
+];
+
 #[derive(Default, Clone)]
 pub struct State86 {
     pub greg: [u16; 4],
@@ -116,10 +120,6 @@ impl Display for State86 {
             self.get_sreg(SReg::Es),
             self.get_sreg(SReg::Ss),
         )?;
-
-        const FLAG_CHARS: &[char] = &[
-            'c', '.', 'p', '.', 'a', '.', 'z', 's', 't', 'i', 'd', 'o', '.', '.', '.', '.',
-        ];
 
         let flags: String = FLAG_CHARS
             .iter()

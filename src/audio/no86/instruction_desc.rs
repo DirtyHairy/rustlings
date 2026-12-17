@@ -1,4 +1,7 @@
-use crate::audio::no86::register::{GReg, IReg, SReg};
+use crate::audio::no86::{
+    register::{GReg, IReg, SReg},
+    state::{FLAG_CHARS, FLAG_POS_C, FLAG_POS_S, FLAG_POS_Z},
+};
 
 #[allow(unused)]
 #[derive(Clone, Copy, strum::Display)]
@@ -51,19 +54,31 @@ pub enum Opcode {
     In,
     Inc,
     Iret,
+    Jx(u16),
     Jmp,
-    Jnz,
-    Jz,
+    Jnx(u16),
     Lea,
     Lods,
     Loop,
     Mov,
     Nop,
     Out,
+    Or,
     Pop,
     Push,
     Ret,
+    Sub,
     Xor,
+}
+
+impl Opcode {
+    pub fn disassemble(&self) -> String {
+        match *self {
+            Self::Jx(flag) => format!("J{}", FLAG_CHARS[flag as usize].to_ascii_uppercase()),
+            Self::Jnx(flag) => format!("JN{}", FLAG_CHARS[flag as usize].to_ascii_uppercase()),
+            _ => format!("{}", self),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Default)]
@@ -137,33 +152,89 @@ impl InstructionGrp {
 
 pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0x00
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Add,
+        OperandList::Binary(Operand::ModRM, Operand::ModReg),
+        OpWidth::W8,
+    ),
     // 0x01
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Add,
+        OperandList::Binary(Operand::ModRM, Operand::ModReg),
+        OpWidth::W16,
+    ),
     // 0x02
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Add,
+        OperandList::Binary(Operand::ModReg, Operand::ModRM),
+        OpWidth::W8,
+    ),
     // 0x03
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Add,
+        OperandList::Binary(Operand::ModReg, Operand::ModRM),
+        OpWidth::W16,
+    ),
     // 0x04
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Add,
+        OperandList::Binary(Operand::GRegLsb(GReg::Ax), Operand::Immediate),
+        OpWidth::W8,
+    ),
     // 0x05
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Add,
+        OperandList::Binary(Operand::GReg(GReg::Ax), Operand::Immediate),
+        OpWidth::W16,
+    ),
     // 0x06
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Push,
+        OperandList::Unary(Operand::SReg(SReg::Es)),
+        OpWidth::W16,
+    ),
     // 0x07
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Pop,
+        OperandList::Unary(Operand::SReg(SReg::Es)),
+        OpWidth::W16,
+    ),
     // 0x08
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Or,
+        OperandList::Binary(Operand::ModRM, Operand::ModReg),
+        OpWidth::W8,
+    ),
     // 0x09
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Or,
+        OperandList::Binary(Operand::ModRM, Operand::ModReg),
+        OpWidth::W16,
+    ),
     // 0x0a
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Or,
+        OperandList::Binary(Operand::ModReg, Operand::ModRM),
+        OpWidth::W8,
+    ),
     // 0x0b
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Or,
+        OperandList::Binary(Operand::ModReg, Operand::ModRM),
+        OpWidth::W16,
+    ),
     // 0x0c
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Or,
+        OperandList::Binary(Operand::GRegLsb(GReg::Ax), Operand::Immediate),
+        OpWidth::W8,
+    ),
     // 0x0d
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Or,
+        OperandList::Binary(Operand::GReg(GReg::Ax), Operand::Immediate),
+        OpWidth::W16,
+    ),
     // 0x0e
     InstructionDesc::new(
         Opcode::Push,
@@ -253,17 +324,41 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0x27
     InstructionDesc::undefined(),
     // 0x28
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Sub,
+        OperandList::Binary(Operand::ModRM, Operand::ModReg),
+        OpWidth::W8,
+    ),
     // 0x29
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Sub,
+        OperandList::Binary(Operand::ModRM, Operand::ModReg),
+        OpWidth::W16,
+    ),
     // 0x2a
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Sub,
+        OperandList::Binary(Operand::ModReg, Operand::ModRM),
+        OpWidth::W8,
+    ),
     // 0x2b
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Sub,
+        OperandList::Binary(Operand::ModReg, Operand::ModRM),
+        OpWidth::W16,
+    ),
     // 0x2c
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Sub,
+        OperandList::Binary(Operand::GRegLsb(GReg::Ax), Operand::Immediate),
+        OpWidth::W8,
+    ),
     // 0x2d
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Sub,
+        OperandList::Binary(Operand::GReg(GReg::Ax), Operand::Immediate),
+        OpWidth::W16,
+    ),
     // 0x2e
     InstructionDesc::undefined(),
     // 0x2f
@@ -570,18 +665,26 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0x71
     InstructionDesc::undefined(),
     // 0x72
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Jx(FLAG_POS_C),
+        OperandList::Unary(Operand::Immediate),
+        OpWidth::W8,
+    ),
     // 0x73
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Jnx(FLAG_POS_C),
+        OperandList::Unary(Operand::Immediate),
+        OpWidth::W8,
+    ),
     // 0x74
     InstructionDesc::new(
-        Opcode::Jz,
+        Opcode::Jx(FLAG_POS_Z),
         OperandList::Unary(Operand::Immediate),
         OpWidth::W8,
     ),
     // 0x75
     InstructionDesc::new(
-        Opcode::Jnz,
+        Opcode::Jnx(FLAG_POS_Z),
         OperandList::Unary(Operand::Immediate),
         OpWidth::W8,
     ),
@@ -590,9 +693,17 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0x77
     InstructionDesc::undefined(),
     // 0x78
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Jx(FLAG_POS_S),
+        OperandList::Unary(Operand::Immediate),
+        OpWidth::W8,
+    ),
     // 0x79
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Jnx(FLAG_POS_S),
+        OperandList::Unary(Operand::Immediate),
+        OpWidth::W8,
+    ),
     // 0x7a
     InstructionDesc::undefined(),
     // 0x7b
@@ -1057,7 +1168,7 @@ pub const INSTRUCTIONS_GRP1: [InstructionGrp; 8] = [
     // 0x06
     InstructionGrp::undefined(),
     // 0x07
-    InstructionGrp::undefined(),
+    InstructionGrp::new(Opcode::Cmp),
 ];
 
 pub const INSTRUCTIONS_GRP4: [InstructionGrp; 8] = [

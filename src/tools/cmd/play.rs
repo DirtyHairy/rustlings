@@ -10,9 +10,14 @@ pub fn main(path: &Path) -> Result<()> {
 
     emulator.run(0x01, 0x01)?;
     emulator.run(0x02, 0x00)?;
-    emulator.run(0x03, 0x42)?;
-    emulator.run(0x04, 0x30)?;
+    emulator.run(0x03, 0x02)?;
+    emulator.run(0x04, 0x04)?;
     emulator.run(0x05, 0x22)?;
+    emulator.run(0x05, 0x0)?;
+
+    for _ in 0..1 {
+        emulator.run(0x00, 0x00)?;
+    }
 
     Ok(())
 }

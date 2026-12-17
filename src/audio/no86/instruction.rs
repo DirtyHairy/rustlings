@@ -10,7 +10,7 @@ use crate::audio::no86::{
         OperandList::{self, Unary},
     },
     register::{GReg, IReg, SReg},
-    state::State86,
+    state::{FLAG_POS_C, FLAG_POS_S, FLAG_POS_Z, State86},
 };
 
 pub trait ProgramSource {
@@ -228,17 +228,17 @@ impl<B: Bus> Instruction<B> {
 impl InstructionMetadata {
     pub fn disassemble(&self) -> String {
         match self.desc.operands {
-            OperandList::Nullary => format!("{}", self.desc.opcode),
+            OperandList::Nullary => self.desc.opcode.disassemble(),
             OperandList::Unary(_) => {
                 format!(
                     "{} {}",
-                    self.desc.opcode,
+                    self.desc.opcode.disassemble(),
                     self.mode1.disassemble(self.prefix)
                 )
             }
             OperandList::Binary(_, _) => format!(
                 "{} {},{}",
-                self.desc.opcode,
+                self.desc.opcode.disassemble(),
                 self.mode1.disassemble(self.prefix),
                 self.mode2.disassemble(self.prefix)
             ),
@@ -457,45 +457,61 @@ fn compile_modrm_mem<S: ProgramSource>(
 
 fn compile_opcode_fn<B: Bus>(op: Opcode, width: OpWidth) -> Result<OpcodeFn<B>> {
     macro_rules! generic_with_witdth {
-        ($($seg:ident)::+) => {
+        ($op:ident) => {
             match width {
-                OpWidth::W8 => $($seg)::+::<B, u8>,
-                OpWidth::W16 => $($seg)::+::<B, u16>,
+                OpWidth::W8 => execute::$op::<B, u8>,
+                OpWidth::W16 => execute::$op::<B, u16>,
             }
         };
     }
 
-    macro_rules! with_witdth {
-        ($($seg8:ident)::+, $($seg16:ident)::+) => {
+    macro_rules! with_width {
+        ($op8:ident, $op16:ident) => {
             match width {
-                OpWidth::W8 => $($seg8)::+::<B>,
-                OpWidth::W16 => $($seg16)::+::<B>,
+                OpWidth::W8 => execute::$op8::<B>,
+                OpWidth::W16 => execute::$op16::<B>,
+            }
+        };
+    }
+
+    macro_rules! conditional_jump {
+        ($op:ident for $flag:ident in [$($val:ident),+]) => {
+            match $flag {
+                $($val => match width {
+                    OpWidth::W8 => execute::$op::<$val, B, u8>,
+                    OpWidth::W16 => execute::$op::<$val, B, u16>,
+                }),+
+                _ => bail!("flag {:#06x} not handled", $flag)
             }
         };
     }
 
     let opcode_fn = match op {
-        Opcode::Add => with_witdth!(execute::add8, execute::add16),
-        Opcode::And => generic_with_witdth!(execute::and),
-        Opcode::Call => generic_with_witdth!(execute::call),
-        Opcode::Cmp => with_witdth!(execute::cmp8, execute::cmp16),
-        Opcode::Dec => with_witdth!(execute::dec8, execute::dec16),
-        Opcode::Inc => with_witdth!(execute::inc8, execute::inc16),
+        Opcode::Add => with_width!(add8, add16),
+        Opcode::And => generic_with_witdth!(and),
+        Opcode::Call => generic_with_witdth!(call),
+        Opcode::Cmp => with_width!(cmp8, cmp16),
+        Opcode::Dec => with_width!(dec8, dec16),
+        Opcode::In => generic_with_witdth!(in_op),
+        Opcode::Inc => with_width!(inc8, inc16),
         Opcode::Iret => execute::nop, // IRET is our exit condition, so no need to actually execute it
-        Opcode::Jmp => generic_with_witdth!(execute::jmp),
-        Opcode::In => generic_with_witdth!(execute::in_op),
-        Opcode::Jnz => generic_with_witdth!(execute::jnz),
-        Opcode::Jz => generic_with_witdth!(execute::jz),
+        Opcode::Jmp => generic_with_witdth!(jmp),
+        Opcode::Jx(flag) => conditional_jump!(jx for flag in [FLAG_POS_C, FLAG_POS_Z, FLAG_POS_S]),
+        Opcode::Jnx(flag) => {
+            conditional_jump!(jnx for flag in [FLAG_POS_C, FLAG_POS_Z, FLAG_POS_S])
+        }
         Opcode::Lea => execute::lea,
-        Opcode::Lods => generic_with_witdth!(execute::lods),
-        Opcode::Mov => generic_with_witdth!(execute::mov),
-        Opcode::Loop => generic_with_witdth!(execute::loop_op),
+        Opcode::Lods => generic_with_witdth!(lods),
+        Opcode::Mov => generic_with_witdth!(mov),
+        Opcode::Loop => generic_with_witdth!(loop_op),
         Opcode::Nop => execute::nop,
-        Opcode::Out => generic_with_witdth!(execute::out),
-        Opcode::Pop => generic_with_witdth!(execute::pop),
-        Opcode::Push => generic_with_witdth!(execute::push),
+        Opcode::Out => generic_with_witdth!(out),
+        Opcode::Or => generic_with_witdth!(or),
+        Opcode::Pop => generic_with_witdth!(pop),
+        Opcode::Push => generic_with_witdth!(push),
         Opcode::Ret => execute::ret,
-        Opcode::Xor => generic_with_witdth!(execute::xor),
+        Opcode::Sub => with_width!(sub8, sub16),
+        Opcode::Xor => generic_with_witdth!(xor),
         Opcode::Grp1 | Opcode::Grp4 | Opcode::Grp5 => {
             unreachable!("trying to compile partially decoded group opcode")
         }
