@@ -11,7 +11,6 @@ pub enum Operand {
     ModM,
     ModReg,
     ModSReg,
-    Jump,
     Relative,
     Immediate,
     ImmediateSignExtend,
@@ -21,6 +20,7 @@ pub enum Operand {
     GRegLsb(GReg),
     IReg(IReg),
     SReg(SReg),
+    Implied(u16),
 }
 
 #[derive(Clone, Copy, Default)]
@@ -44,6 +44,7 @@ pub enum Opcode {
     #[default]
     Invalid,
     Grp1,
+    Grp2,
     Grp4,
     Grp5,
     Add,
@@ -54,9 +55,12 @@ pub enum Opcode {
     In,
     Inc,
     Iret,
-    Jx(u16),
+    Jcxz,
+    Jge,
     Jmp,
+    Jmpa,
     Jnx(u16),
+    Jx(u16),
     Lea,
     Lods,
     Loop,
@@ -67,6 +71,7 @@ pub enum Opcode {
     Pop,
     Push,
     Ret,
+    Ror,
     Sub,
     Xor,
 }
@@ -711,7 +716,11 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0x7c
     InstructionDesc::undefined(),
     // 0x7d
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Jge,
+        OperandList::Unary(Operand::Immediate),
+        OpWidth::W8,
+    ),
     // 0x7e
     InstructionDesc::undefined(),
     // 0x7f
@@ -1015,13 +1024,29 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0xcf
     InstructionDesc::new(Opcode::Iret, OperandList::Nullary, OpWidth::W8),
     // 0xd0
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Grp2,
+        OperandList::Binary(Operand::ModRM, Operand::Implied(1)),
+        OpWidth::W8,
+    ),
     // 0xd1
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Grp2,
+        OperandList::Binary(Operand::ModRM, Operand::Implied(1)),
+        OpWidth::W16,
+    ),
     // 0xd2
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Grp2,
+        OperandList::Binary(Operand::ModRM, Operand::GRegLsb(GReg::Cx)),
+        OpWidth::W8,
+    ),
     // 0xd3
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Grp2,
+        OperandList::Binary(Operand::ModRM, Operand::GReg(GReg::Cx)),
+        OpWidth::W16,
+    ),
     // 0xd4
     InstructionDesc::undefined(),
     // 0xd5
@@ -1057,7 +1082,11 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
         OpWidth::W8,
     ),
     // 0xe3
-    InstructionDesc::undefined(),
+    InstructionDesc::new(
+        Opcode::Jcxz,
+        OperandList::Unary(Operand::Immediate),
+        OpWidth::W8,
+    ),
     // 0xe4
     InstructionDesc::undefined(),
     // 0xe5
@@ -1156,7 +1185,7 @@ pub const INSTRUCTIONS_GRP1: [InstructionGrp; 8] = [
     // 0x00
     InstructionGrp::new(Opcode::Add),
     // 0x01
-    InstructionGrp::undefined(),
+    InstructionGrp::new(Opcode::Or),
     // 0x02
     InstructionGrp::undefined(),
     // 0x03
@@ -1169,6 +1198,25 @@ pub const INSTRUCTIONS_GRP1: [InstructionGrp; 8] = [
     InstructionGrp::undefined(),
     // 0x07
     InstructionGrp::new(Opcode::Cmp),
+];
+
+pub const INSTRUCTIONS_GRP2: [InstructionGrp; 8] = [
+    // 0x00
+    InstructionGrp::undefined(),
+    // 0x01
+    InstructionGrp::new(Opcode::Ror),
+    // 0x02
+    InstructionGrp::undefined(),
+    // 0x03
+    InstructionGrp::undefined(),
+    // 0x04
+    InstructionGrp::undefined(),
+    // 0x05
+    InstructionGrp::undefined(),
+    // 0x06
+    InstructionGrp::undefined(),
+    // 0x07
+    InstructionGrp::undefined(),
 ];
 
 pub const INSTRUCTIONS_GRP4: [InstructionGrp; 8] = [
@@ -1200,7 +1248,7 @@ pub const INSTRUCTIONS_GRP5: [InstructionGrp; 8] = [
     // 0x03
     InstructionGrp::undefined(),
     // 0x04
-    InstructionGrp::undefined(),
+    InstructionGrp::new(Opcode::Jmpa),
     // 0x05
     InstructionGrp::undefined(),
     // 0x06

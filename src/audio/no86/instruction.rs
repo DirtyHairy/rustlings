@@ -5,8 +5,8 @@ use crate::audio::no86::{
     bus::Bus,
     execute,
     instruction_desc::{
-        INSTRUCTIONS, INSTRUCTIONS_GRP1, INSTRUCTIONS_GRP4, INSTRUCTIONS_GRP5, InstructionDesc,
-        OpWidth, Opcode, Operand,
+        INSTRUCTIONS, INSTRUCTIONS_GRP1, INSTRUCTIONS_GRP2, INSTRUCTIONS_GRP4, INSTRUCTIONS_GRP5,
+        InstructionDesc, OpWidth, Opcode, Operand,
         OperandList::{self, Unary},
     },
     register::{GReg, IReg, SReg},
@@ -127,6 +127,9 @@ impl<B: Bus> Instruction<B> {
 
         let mut modrm: u8 = 0;
         let mut grp: u8 = 0;
+
+        // All GRP opcodes come with at least one operand that requires a modrm byte,
+        // so this check is sufficient to read and decode modrm in all cases.
         if matches!(
             desc.operands,
             Unary(op_mod_any!()) | op_list_binary_unordered!(op_mod_any!(), _)
@@ -137,6 +140,7 @@ impl<B: Bus> Instruction<B> {
 
         match desc.opcode {
             Opcode::Grp1 => desc = INSTRUCTIONS_GRP1[grp as usize].merge(&desc),
+            Opcode::Grp2 => desc = INSTRUCTIONS_GRP2[grp as usize].merge(&desc),
             Opcode::Grp4 => desc = INSTRUCTIONS_GRP4[grp as usize].merge(&desc),
             Opcode::Grp5 => desc = INSTRUCTIONS_GRP5[grp as usize].merge(&desc),
             _ => (),
@@ -148,10 +152,6 @@ impl<B: Bus> Instruction<B> {
                 instruction,
                 modrm
             );
-        }
-
-        if desc.opcode == Opcode::Lea {
-            println!("lea");
         }
 
         let mut mode_mem: Option<AddressingMode> = None;
@@ -260,11 +260,11 @@ fn compile_operand<S: ProgramSource>(
         Operand::GRegMsb(greg) => AddressingMode::GRegMsb(greg),
         Operand::IReg(ireg) => AddressingMode::IReg(ireg),
         Operand::SReg(sreg) => AddressingMode::SReg(sreg),
+        Operand::Implied(val) => AddressingMode::Immediate { val },
         Operand::Immediate => AddressingMode::Immediate {
-            val: if matches!(width, OpWidth::W8) {
-                source.read_byte()? as u16
-            } else {
-                source.read_word()?
+            val: match width {
+                OpWidth::W8 => source.read_byte()? as u16,
+                OpWidth::W16 => source.read_word()?,
             },
         },
         Operand::Indexed(ireg, sreg) => AddressingMode::Indexed {
@@ -277,15 +277,6 @@ fn compile_operand<S: ProgramSource>(
         Operand::Relative => AddressingMode::Direct {
             seg: prefix.unwrap_or(SReg::Ds),
             addr: source.read_word()?,
-        },
-        Operand::Jump => AddressingMode::DirectIndexed {
-            seg: SReg::Cs,
-            addr: if matches!(width, OpWidth::W8) {
-                source.read_byte()? as u16
-            } else {
-                source.read_word()?
-            },
-            index: super::register::IReg::Ip,
         },
         Operand::ModRM => amode_mem.unwrap(),
         Operand::ModM => {
@@ -393,7 +384,7 @@ fn compile_modrm_mem<S: ProgramSource>(
                 }
             } else {
                 match decoded_rm {
-                    (Some(base), Some(index), seg) => AddressingMode::ImpliedBaseRel {
+                    (Some(base), Some(index), seg) => AddressingMode::IndexedBaseRel {
                         seg: prefix.unwrap_or(seg),
                         index,
                         base,
@@ -495,7 +486,10 @@ fn compile_opcode_fn<B: Bus>(op: Opcode, width: OpWidth) -> Result<OpcodeFn<B>> 
         Opcode::In => generic_with_witdth!(in_op),
         Opcode::Inc => with_width!(inc8, inc16),
         Opcode::Iret => execute::nop, // IRET is our exit condition, so no need to actually execute it
+        Opcode::Jcxz => generic_with_witdth!(jcxz),
+        Opcode::Jge => generic_with_witdth!(jge),
         Opcode::Jmp => generic_with_witdth!(jmp),
+        Opcode::Jmpa => execute::jmpa,
         Opcode::Jx(flag) => conditional_jump!(jx for flag in [FLAG_POS_C, FLAG_POS_Z, FLAG_POS_S]),
         Opcode::Jnx(flag) => {
             conditional_jump!(jnx for flag in [FLAG_POS_C, FLAG_POS_Z, FLAG_POS_S])
@@ -510,9 +504,10 @@ fn compile_opcode_fn<B: Bus>(op: Opcode, width: OpWidth) -> Result<OpcodeFn<B>> 
         Opcode::Pop => generic_with_witdth!(pop),
         Opcode::Push => generic_with_witdth!(push),
         Opcode::Ret => execute::ret,
+        Opcode::Ror => generic_with_witdth!(ror),
         Opcode::Sub => with_width!(sub8, sub16),
         Opcode::Xor => generic_with_witdth!(xor),
-        Opcode::Grp1 | Opcode::Grp4 | Opcode::Grp5 => {
+        Opcode::Grp1 | Opcode::Grp2 | Opcode::Grp4 | Opcode::Grp5 => {
             unreachable!("trying to compile partially decoded group opcode")
         }
         Opcode::Invalid => unreachable!("trying to compile invalid opcode"),

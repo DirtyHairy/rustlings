@@ -57,7 +57,7 @@ pub enum AddressingMode {
         index: IReg,
         base: BaseReg,
     },
-    ImpliedBaseRel {
+    IndexedBaseRel {
         seg: SReg,
         index: IReg,
         base: BaseReg,
@@ -96,7 +96,7 @@ impl AddressingMode {
                 addr.wrapping_add(state.get_ireg(index))
                     .wrapping_add(base.get(state)),
             ),
-            Self::ImpliedBaseRel { seg, index, base } => (
+            Self::IndexedBaseRel { seg, index, base } => (
                 state.get_sreg(seg),
                 state.get_ireg(index).wrapping_add(base.get(state)),
             ),
@@ -214,7 +214,7 @@ impl AddressingMode {
                 index.disassemble(),
                 addr as i16
             ),
-            &AddressingMode::ImpliedBaseRel { index, base, .. } => {
+            &AddressingMode::IndexedBaseRel { index, base, .. } => {
                 format!(
                     "{}[{}+{}]",
                     maybe_prefix,

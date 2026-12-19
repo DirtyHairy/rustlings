@@ -1,4 +1,4 @@
-use num_traits::PrimInt;
+use num_traits::{AsPrimitive, PrimInt};
 
 use crate::audio::no86::{
     addressing_mode::AddressingMode,
@@ -367,6 +367,28 @@ pub fn inc16<B: Bus>(
     state.flags |= ((!op & (op ^ res) & 0x8000) >> 15) << FLAG_POS_O;
 }
 
+pub fn jcxz<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    if state.get_greg(GReg::Cx) == 0 {
+        jmp::<B, T>(mode1, mode2, state, bus);
+    }
+}
+
+pub fn jge<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    if (state.flags & FLAG_S) >> FLAG_POS_S == (state.flags & FLAG_O) >> FLAG_POS_O {
+        jmp::<B, T>(mode1, mode2, state, bus);
+    }
+}
+
 #[inline]
 pub fn jmp<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     mode1: &AddressingMode,
@@ -380,15 +402,14 @@ pub fn jmp<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     state.set_ireg(IReg::Ip, ip.wrapping_add_signed(offset));
 }
 
-pub fn jx<const FLAG_POS: u16, B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+pub fn jmpa<B: Bus>(
     mode1: &AddressingMode,
-    mode2: &AddressingMode,
+    _mode2: &AddressingMode,
     state: &mut State86,
     bus: &mut B,
 ) {
-    if state.flags & (1 << FLAG_POS) != 0 {
-        jmp::<B, T>(mode1, mode2, state, bus);
-    }
+    let ip = u16::load(mode1, state, bus);
+    state.set_ireg(IReg::Ip, ip);
 }
 
 pub fn jnx<const FLAG_POS: u16, B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
@@ -398,6 +419,17 @@ pub fn jnx<const FLAG_POS: u16, B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary 
     bus: &mut B,
 ) {
     if state.flags & (1 << FLAG_POS) == 0 {
+        jmp::<B, T>(mode1, mode2, state, bus);
+    }
+}
+
+pub fn jx<const FLAG_POS: u16, B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    if state.flags & (1 << FLAG_POS) != 0 {
         jmp::<B, T>(mode1, mode2, state, bus);
     }
 }
@@ -511,6 +543,32 @@ pub fn ret<B: Bus>(
 ) {
     let ip = u16::pop(state, bus);
     state.set_ireg(IReg::Ip, ip);
+}
+
+pub fn ror<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt + AsPrimitive<u32>>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    let msb_pos = size_of::<T>() * 8 - 1;
+
+    let op2 = T::load(mode2, state, bus);
+    if op2.is_zero() {
+        return;
+    }
+
+    let op1 = T::load(mode1, state, bus);
+    let res = op1.rotate_right(op2.as_());
+    res.store(mode1, state, bus);
+
+    state.flags &= !(FLAG_C | FLAG_O);
+
+    let msb_new = ((res >> msb_pos).as_() & 0x01) as u16;
+    let msb_old = ((op1 >> msb_pos).as_() & 0x01) as u16;
+
+    state.flags |= msb_new << FLAG_POS_C;
+    state.flags |= (msb_new ^ msb_old) << FLAG_POS_O;
 }
 
 pub fn sub8<B: Bus>(
