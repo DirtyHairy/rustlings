@@ -226,6 +226,7 @@ impl<B: Bus> Instruction<B> {
 }
 
 impl InstructionMetadata {
+    #[allow(unused)]
     pub fn disassemble(&self) -> String {
         match self.desc.operands {
             OperandList::Nullary => self.desc.opcode.disassemble(),

@@ -124,7 +124,68 @@ impl Emulator {
         Ok(Self { ram })
     }
 
+    #[cfg(feature = "no86_trace")]
     pub fn run(&mut self, ah: u8, al: u8) -> Result<()> {
+        let mut state = self.prepare_state(ah, al);
+        let mut bus = EmuBus { ram: &mut self.ram };
+
+        #[cfg(feature = "no86_trace_state")]
+        {
+            println!("{}", state);
+            println!();
+        }
+
+        loop {
+            let mut source = DecodeSource {
+                bus: &mut bus,
+                state: &mut state,
+            };
+
+            let ip = source.state.get_ireg(IReg::Ip);
+            let (instruction, metadata) = Instruction::decode(&mut source)?;
+
+            if instruction.is_iret() {
+                println!("stopped at IRET");
+                println!("memory: 0xed = {:#04x}", bus.ram[0xed]);
+                println!("memory: 0xf0 = {:#04x}", bus.ram[0xf0]);
+                println!("memory: 0xee = {:#04x}", bus.ram[0xee]);
+                return Ok(());
+            }
+
+            println!("{:#06x}: {}", ip, metadata.disassemble());
+
+            instruction.execute(&mut state, &mut bus);
+
+            #[cfg(feature = "no86_trace_state")]
+            {
+                println!("{}", state);
+                println!()
+            }
+        }
+    }
+
+    #[cfg(not(feature = "no86_trace"))]
+    pub fn run(&mut self, ah: u8, al: u8) -> Result<()> {
+        let mut state = self.prepare_state(ah, al);
+        let mut bus = EmuBus { ram: &mut self.ram };
+
+        loop {
+            let mut source = DecodeSource {
+                bus: &mut bus,
+                state: &mut state,
+            };
+
+            let (instruction, _) = Instruction::decode(&mut source)?;
+
+            if instruction.is_iret() {
+                return Ok(());
+            }
+
+            instruction.execute(&mut state, &mut bus);
+        }
+    }
+
+    fn prepare_state(&self, ah: u8, al: u8) -> State86 {
         let mut state: State86 = Default::default();
 
         state.set_sreg(SReg::Cs, (RAM_START >> 4) as u16);
@@ -134,34 +195,6 @@ impl Emulator {
         state.set_greg_msb(GReg::Ax, ah);
         state.set_greg_lsb(GReg::Ax, al);
 
-        let mut bus = EmuBus { ram: &mut self.ram };
-
-        println!("{}", state);
-
-        loop {
-            let mut source = DecodeSource {
-                bus: &mut bus,
-                state: &mut state,
-            };
-
-            let (instruction, metadata) = Instruction::decode(&mut source)?;
-
-            if instruction.is_iret() {
-                println!();
-                println!("stopped at IRET");
-                println!("memory: 0xed = {:#04x}", bus.ram[0xed]);
-                println!("memory: 0xf0 = {:#04x}", bus.ram[0xf0]);
-                println!("memory: 0xee = {:#04x}", bus.ram[0xee]);
-                return Ok(());
-            }
-
-            println!();
-            println!("{}", metadata.disassemble());
-            println!();
-
-            instruction.execute(&mut state, &mut bus);
-
-            println!("{}", state);
-        }
+        state
     }
 }

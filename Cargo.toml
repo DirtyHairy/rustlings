@@ -15,6 +15,10 @@ path = "src/tools/main.rs"
 too_many_arguments = "allow"
 module_inception = "allow"
 
+[features]
+no86_trace = []
+no86_trace_state = ["no86_trace"]
+
 [dependencies]
 anyhow = "1.0.104"
 bitfield-struct = "0.13.0"
