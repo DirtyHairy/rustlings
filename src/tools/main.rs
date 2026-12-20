@@ -3,7 +3,7 @@ mod cmd;
 use std::path::Path;
 
 use anyhow::Result;
-use clap::{Arg, ArgMatches, Command};
+use clap::{Arg, ArgMatches, Command, value_parser};
 
 const ARG_GAME_DATA_PATH: &str = "GAME_DATA_PATH";
 const ARG_DAT_FILE_PATH: &str = "DAT_FILE";
@@ -98,14 +98,41 @@ fn main() -> Result<()> {
                 .about("dump fonts"),
         )
         .subcommand(
-            Command::new("play")
+            Command::new("render-audio")
                 .arg(
                     Arg::new(ARG_GAME_DATA_PATH)
                         .required(true)
                         .help("path to lemmings data files")
                         .index(1),
                 )
-                .about("play audio"),
+                .arg(
+                    Arg::new("OUTPUT FILE")
+                        .required(true)
+                        .help("output .wav file")
+                        .index(2),
+                )
+                .arg(
+                    Arg::new("tune")
+                        .help("tune index")
+                        .default_value("0")
+                        .value_parser(value_parser!(u8))
+                        .short('t'),
+                )
+                .arg(
+                    Arg::new("fx")
+                        .help("FX index")
+                        .default_value("0")
+                        .value_parser(value_parser!(u8))
+                        .short('x'),
+                )
+                .arg(
+                    Arg::new("time")
+                        .help("render time [seconds]")
+                        .default_value("10")
+                        .value_parser(value_parser!(u32))
+                        .short('s'),
+                )
+                .about("render audio to wav"),
         );
 
     let matches = command.clone().get_matches();
@@ -145,7 +172,13 @@ fn main() -> Result<()> {
             cmd::dump_fonts::main(game_data_path(subcommand_matches))
         }
 
-        Some(("play", subcommand_matches)) => cmd::play::main(game_data_path(subcommand_matches)),
+        Some(("render-audio", subcommand_matches)) => cmd::render_audio::main(
+            game_data_path(subcommand_matches),
+            Path::new(subcommand_matches.get_one::<String>("OUTPUT FILE").unwrap()),
+            *subcommand_matches.get_one::<u8>("tune").unwrap(),
+            *subcommand_matches.get_one::<u8>("fx").unwrap(),
+            *subcommand_matches.get_one::<u32>("time").unwrap(),
+        ),
 
         _ => command.print_help().map_err(anyhow::Error::from),
     }

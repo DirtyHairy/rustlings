@@ -72,6 +72,7 @@ pub enum Opcode {
     Push,
     Ret,
     Ror,
+    Sar,
     Sub,
     Xor,
 }
@@ -1216,7 +1217,7 @@ pub const INSTRUCTIONS_GRP2: [InstructionGrp; 8] = [
     // 0x06
     InstructionGrp::undefined(),
     // 0x07
-    InstructionGrp::undefined(),
+    InstructionGrp::new(Opcode::Sar),
 ];
 
 pub const INSTRUCTIONS_GRP4: [InstructionGrp; 8] = [

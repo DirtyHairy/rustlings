@@ -506,6 +506,7 @@ fn compile_opcode_fn<B: Bus>(op: Opcode, width: OpWidth) -> Result<OpcodeFn<B>> 
         Opcode::Push => generic_with_witdth!(push),
         Opcode::Ret => execute::ret,
         Opcode::Ror => generic_with_witdth!(ror),
+        Opcode::Sar => with_width!(sar8, sar16),
         Opcode::Sub => with_width!(sub8, sub16),
         Opcode::Xor => generic_with_witdth!(xor),
         Opcode::Grp1 | Opcode::Grp2 | Opcode::Grp4 | Opcode::Grp5 => {

@@ -4,5 +4,8 @@ levels
 sections
 *.section.*
 *.txt
+*.wav
 
 .claude
+
+.DS_Store

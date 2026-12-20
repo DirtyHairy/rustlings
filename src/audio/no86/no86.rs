@@ -171,7 +171,7 @@ impl No86 {
         ah: u8,
         al: u8,
         io_delegate: &mut Delegate,
-    ) -> Result<()> {
+    ) -> Result<State86> {
         let mut state = self.prepare_state(ah, al);
         let mut bus = EmuBus {
             ram: &mut self.ram,
@@ -199,7 +199,7 @@ impl No86 {
                 println!("memory: 0xed = {:#04x}", bus.ram[0xed]);
                 println!("memory: 0xf0 = {:#04x}", bus.ram[0xf0]);
                 println!("memory: 0xee = {:#04x}", bus.ram[0xee]);
-                return Ok(());
+                return Ok(state);
             }
 
             println!("{:#06x}: {}", ip, metadata.disassemble());

@@ -571,6 +571,48 @@ pub fn ror<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt + AsPrimiti
     state.flags |= (msb_new ^ msb_old) << FLAG_POS_O;
 }
 
+pub fn sar8<B: Bus>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    let op2 = u8::load(mode2, state, bus);
+    if op2 == 0 {
+        return;
+    }
+
+    let op1 = u8::load(mode1, state, bus) as i8;
+    let res = (op1 >> op2) as u8;
+    res.store(mode1, state, bus);
+
+    let cf = ((op1 >> (op2 - 1).max(7)) & 0x01) as u16;
+
+    res.update_flags_psz(state);
+    state.flags |= cf << FLAG_POS_C;
+}
+
+pub fn sar16<B: Bus>(
+    mode1: &AddressingMode,
+    mode2: &AddressingMode,
+    state: &mut State86,
+    bus: &mut B,
+) {
+    let op2 = u16::load(mode2, state, bus);
+    if op2 == 0 {
+        return;
+    }
+
+    let op1 = u16::load(mode1, state, bus) as i16;
+    let res = (op1 >> op2) as u16;
+    res.store(mode1, state, bus);
+
+    let cf = ((op1 >> (op2 - 1).max(15)) & 0x01) as u16;
+
+    res.update_flags_psz(state);
+    state.flags |= cf << FLAG_POS_C;
+}
+
 pub fn sub8<B: Bus>(
     mode1: &AddressingMode,
     mode2: &AddressingMode,
