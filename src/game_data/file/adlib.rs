@@ -5,7 +5,7 @@ use anyhow::{Result, bail};
 use crate::game_data::file::{encoding::datfile, util::read_game_file};
 
 pub struct Content {
-    pub driver: Vec<u8>,
+    pub sound_image: Vec<u8>,
 }
 
 pub fn read_adlib(path: &Path) -> Result<Content> {
@@ -18,5 +18,7 @@ pub fn read_adlib(path: &Path) -> Result<Content> {
 
     let driver = sections.remove(0).data;
 
-    Ok(Content { driver })
+    Ok(Content {
+        sound_image: driver,
+    })
 }

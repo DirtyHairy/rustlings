@@ -1,4 +1,4 @@
-pub mod driver;
 pub mod no86;
+pub mod sound_image;
 
-pub use driver::*;
+pub use sound_image::*;

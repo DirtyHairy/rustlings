@@ -94,7 +94,7 @@ pub fn read_game_data(path: &Path) -> Result<GameData> {
             mask_sprites: main.mask_sprites,
             particle_sets: load_particle_sets(),
             main_menu: main.main_menu,
-            audio_driver: adlib.driver,
+            sound_image_adlib: adlib.sound_image,
         })
     })
 }

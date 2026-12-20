@@ -9,20 +9,32 @@ const SOUNDIMAGE_CMD_STOP: u8 = 2;
 const SOUNDIMAGE_CMD_SET_TUNE: u8 = 3;
 const SOUNDIMAGE_CMD_SET_FX: u8 = 4;
 
-pub struct AudioDriver {
+pub struct SoundImageAdlib {
     opl3: Opl3Device,
+
     emulator: No86,
+    last_time_musec: u64,
 }
 
 struct AdLibIODelgate<'a> {
     opl3: &'a mut Opl3Device,
+    last_time_musec: &'a mut u64,
+}
+
+impl AdLibIODelgate<'_> {
+    fn run_opl3(&mut self, time_musec: u64) {
+        let delta = time_musec.saturating_sub(*self.last_time_musec);
+        *self.last_time_musec = time_musec;
+
+        self.opl3.run(delta as f64);
+    }
 }
 
 impl IODelegate for AdLibIODelgate<'_> {
     fn read(&mut self, port: u16, time_musec: u64) -> Option<u8> {
         match port {
             0x388 => {
-                self.opl3.run(time_musec as f64);
+                self.run_opl3(time_musec);
                 Some(self.opl3.read_status())
             }
             0x389 => Some(0),
@@ -37,9 +49,9 @@ impl IODelegate for AdLibIODelgate<'_> {
                 .write_address(val, OplRegisterFile::Primary)
                 .is_ok(),
             0x389 => {
-                self.opl3.run(time_musec as f64);
+                self.run_opl3(time_musec);
                 self.opl3
-                    .write_data(val, OplRegisterFile::Primary, false)
+                    .write_data(val, OplRegisterFile::Primary, true)
                     .is_ok()
             }
             _ => false,
@@ -47,12 +59,16 @@ impl IODelegate for AdLibIODelgate<'_> {
     }
 }
 
-impl AudioDriver {
-    pub fn new(audio_driver: &[u8], sample_rate: u32) -> Result<Self> {
+impl SoundImageAdlib {
+    pub fn new(sound_image: &[u8], sample_rate: u32) -> Result<Self> {
         let opl3 = Opl3Device::new(sample_rate);
-        let emulator = No86::new(audio_driver)?;
+        let emulator = No86::new(sound_image)?;
 
-        Ok(Self { opl3, emulator })
+        Ok(Self {
+            opl3,
+            emulator,
+            last_time_musec: 0,
+        })
     }
 
     pub fn init(&mut self) -> Result<()> {
@@ -86,6 +102,7 @@ impl AudioDriver {
     fn run(&mut self, command: u8, arg: u8) -> Result<u8> {
         let mut io_delegate = AdLibIODelgate {
             opl3: &mut self.opl3,
+            last_time_musec: &mut self.last_time_musec,
         };
 
         let state = self.emulator.run(command, arg, &mut io_delegate)?;

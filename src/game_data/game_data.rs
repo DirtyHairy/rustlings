@@ -55,7 +55,7 @@ pub struct GameData {
     pub mask_sprites: [Sprite; MaskSprite::COUNT],
     pub particle_sets: ParticleSets,
     pub main_menu: MainMenuAssets,
-    pub audio_driver: Vec<u8>,
+    pub sound_image_adlib: Vec<u8>,
 }
 
 impl GameData {
