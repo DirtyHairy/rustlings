@@ -123,8 +123,6 @@ impl<'a, Delegate: IODelegate> Bus for EmuBus<'a, Delegate> {
     }
 
     fn io_store16(&mut self, port: u16, val: u16) {
-        *self.transactions += 1;
-
         self.io_store8(port, val as u8);
         self.io_store8(port.wrapping_add(1), (val >> 8) as u8);
     }
