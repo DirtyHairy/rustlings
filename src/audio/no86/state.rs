@@ -50,7 +50,7 @@ impl State86 {
     }
 
     #[inline(always)]
-    pub const fn get_reg_lsb(&self, greg: GReg) -> u8 {
+    pub const fn get_greg_lsb(&self, greg: GReg) -> u8 {
         self.greg[greg as usize] as u8
     }
 

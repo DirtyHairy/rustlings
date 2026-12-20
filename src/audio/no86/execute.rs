@@ -13,24 +13,24 @@ use crate::audio::no86::{
 const FLAGS_ARITHMETIC: u16 = FLAG_C | FLAG_P | FLAG_A | FLAG_S | FLAG_O | FLAG_Z;
 
 pub trait LoadStoreTarget<B: Bus> {
-    fn load(mode: &AddressingMode, state: &State86, bus: &B) -> Self;
-    fn load_signed(mode: &AddressingMode, state: &State86, bus: &B) -> i16;
+    fn load(mode: &AddressingMode, state: &State86, bus: &mut B) -> Self;
+    fn load_signed(mode: &AddressingMode, state: &State86, bus: &mut B) -> i16;
 
     fn store(&self, mode: &AddressingMode, state: &mut State86, bus: &mut B);
 
     fn push(&self, state: &mut State86, bus: &mut B);
     fn pop(state: &mut State86, bus: &mut B) -> Self;
 
-    fn io_load(port: u16, bus: &B) -> Self;
+    fn io_load(port: u16, bus: &mut B) -> Self;
     fn io_store(&self, port: u16, bus: &mut B);
 }
 
 impl<B: Bus> LoadStoreTarget<B> for u8 {
-    fn load(mode: &AddressingMode, state: &State86, bus: &B) -> Self {
+    fn load(mode: &AddressingMode, state: &State86, bus: &mut B) -> Self {
         mode.load8(state, bus)
     }
 
-    fn load_signed(mode: &AddressingMode, state: &State86, bus: &B) -> i16 {
+    fn load_signed(mode: &AddressingMode, state: &State86, bus: &mut B) -> i16 {
         Self::load(mode, state, bus) as i8 as i16
     }
 
@@ -50,7 +50,7 @@ impl<B: Bus> LoadStoreTarget<B> for u8 {
         val
     }
 
-    fn io_load(port: u16, bus: &B) -> Self {
+    fn io_load(port: u16, bus: &mut B) -> Self {
         bus.io_load8(port)
     }
 
@@ -60,11 +60,11 @@ impl<B: Bus> LoadStoreTarget<B> for u8 {
 }
 
 impl<B: Bus> LoadStoreTarget<B> for u16 {
-    fn load(mode: &AddressingMode, state: &State86, bus: &B) -> Self {
+    fn load(mode: &AddressingMode, state: &State86, bus: &mut B) -> Self {
         mode.load16(state, bus)
     }
 
-    fn load_signed(mode: &AddressingMode, state: &State86, bus: &B) -> i16 {
+    fn load_signed(mode: &AddressingMode, state: &State86, bus: &mut B) -> i16 {
         Self::load(mode, state, bus) as i16
     }
 
@@ -84,7 +84,7 @@ impl<B: Bus> LoadStoreTarget<B> for u16 {
         val
     }
 
-    fn io_load(port: u16, bus: &B) -> Self {
+    fn io_load(port: u16, bus: &mut B) -> Self {
         bus.io_load16(port)
     }
 

@@ -105,10 +105,10 @@ impl AddressingMode {
         }
     }
 
-    pub fn load8<B: Bus>(&self, state: &State86, bus: &B) -> u8 {
+    pub fn load8<B: Bus>(&self, state: &State86, bus: &mut B) -> u8 {
         match self {
             &Self::GRegMsb(r) => state.get_greg_msb(r),
-            &Self::GRegLsb(r) => state.get_reg_lsb(r),
+            &Self::GRegLsb(r) => state.get_greg_lsb(r),
             &Self::Immediate { val } => val as u8,
             Self::GReg(_) | Self::IReg(_) | Self::SReg(_) | Self::Invalid => {
                 unreachable!("invalid addressing mode {} for 8 bit load", self)
@@ -120,7 +120,7 @@ impl AddressingMode {
         }
     }
 
-    pub fn load16<B: Bus>(&self, state: &State86, bus: &B) -> u16 {
+    pub fn load16<B: Bus>(&self, state: &State86, bus: &mut B) -> u16 {
         match self {
             &Self::GReg(r) => state.get_greg(r),
             &Self::IReg(r) => state.get_ireg(r),

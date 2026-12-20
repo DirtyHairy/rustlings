@@ -10,15 +10,23 @@ use crate::audio::no86::{
 const RAM_SIZE: usize = 0x20000;
 const RAM_START: u32 = 0x80000;
 
-pub struct Emulator {
+pub struct No86 {
     ram: Vec<u8>,
+    bus_transactions: u64,
 }
 
-pub struct EmuBus<'a> {
+pub trait IODelegate {
+    fn read(&mut self, port: u16, time_musec: u64) -> Option<u8>;
+    fn write(&mut self, port: u16, val: u8, time_musec: u64) -> bool;
+}
+
+struct EmuBus<'a, Delegate: IODelegate> {
     ram: &'a mut Vec<u8>,
+    io_delegate: &'a mut Delegate,
+    transactions: &'a mut u64,
 }
 
-impl EmuBus<'_> {
+impl<'a, Delegate: IODelegate> EmuBus<'a, Delegate> {
     fn read_phys(&self, phys_addr: u32) -> u8 {
         if phys_addr >= RAM_START {
             self.ram
@@ -37,16 +45,27 @@ impl EmuBus<'_> {
             *v = val;
         }
     }
+
+    #[inline]
+    fn time_musec(&self) -> u64 {
+        // we assume 1 million transactions per second as a crude way to estimate
+        // elapsed time
+        *self.transactions
+    }
 }
 
-impl Bus for EmuBus<'_> {
-    fn load8(&self, seg: u16, addr: u16) -> u8 {
+impl<'a, Delegate: IODelegate> Bus for EmuBus<'a, Delegate> {
+    fn load8(&mut self, seg: u16, addr: u16) -> u8 {
+        *self.transactions += 1;
+
         let phys_addr = ((seg as u32) << 4) + addr as u32;
 
         self.read_phys(phys_addr)
     }
 
-    fn load16(&self, seg: u16, addr: u16) -> u16 {
+    fn load16(&mut self, seg: u16, addr: u16) -> u16 {
+        *self.transactions += 1;
+
         let phys_addr_lsb = ((seg as u32) << 4) + addr as u32;
         let phys_addr_msb = ((seg as u32) << 4) + addr.wrapping_add(1) as u32;
 
@@ -57,12 +76,16 @@ impl Bus for EmuBus<'_> {
     }
 
     fn store8(&mut self, seg: u16, addr: u16, val: u8) {
+        *self.transactions += 1;
+
         let phys_addr = ((seg as u32) << 4) + addr as u32;
 
         self.write_phys(phys_addr, val);
     }
 
     fn store16(&mut self, seg: u16, addr: u16, val: u16) {
+        *self.transactions += 1;
+
         let phys_addr_lsb = ((seg as u32) << 4) + addr as u32;
         let phys_addr_msb = ((seg as u32) << 4) + addr.wrapping_add(1) as u32;
 
@@ -70,12 +93,20 @@ impl Bus for EmuBus<'_> {
         self.write_phys(phys_addr_msb, (val >> 8) as u8);
     }
 
-    fn io_load8(&self, port: u16) -> u8 {
-        println!("load from IO port {:#06x}", port);
+    fn io_load8(&mut self, port: u16) -> u8 {
+        *self.transactions += 1;
+
+        if let Some(val) = self.io_delegate.read(port, self.time_musec()) {
+            return val;
+        }
+
+        #[cfg(debug_assertions)]
+        println!("unhandled I/O read from port {:#06x}", port);
+
         0
     }
 
-    fn io_load16(&self, port: u16) -> u16 {
+    fn io_load16(&mut self, port: u16) -> u16 {
         let lsb = self.io_load8(port);
         let msb = self.io_load8(port.wrapping_add(1));
 
@@ -83,21 +114,28 @@ impl Bus for EmuBus<'_> {
     }
 
     fn io_store8(&mut self, port: u16, val: u8) {
-        println!("write {:#04x} to IO port {:#06x}", val, port);
+        *self.transactions += 1;
+
+        if !self.io_delegate.write(port, val, self.time_musec()) {
+            #[cfg(debug_assertions)]
+            println!("unhandled I/O write {:#04x} to port {:#06x}", val, port);
+        }
     }
 
     fn io_store16(&mut self, port: u16, val: u16) {
+        *self.transactions += 1;
+
         self.io_store8(port, val as u8);
         self.io_store8(port.wrapping_add(1), (val >> 8) as u8);
     }
 }
 
-struct DecodeSource<'a, 'b> {
-    bus: &'a mut EmuBus<'b>,
+struct DecodeSource<'a, 'b, Delegate: IODelegate> {
+    bus: &'a mut EmuBus<'b, Delegate>,
     state: &'a mut State86,
 }
 
-impl ProgramSource for DecodeSource<'_, '_> {
+impl<'a, 'b, Delegate: IODelegate> ProgramSource for DecodeSource<'a, 'b, Delegate> {
     fn next(&mut self) -> u8 {
         let ip = self.state.get_ireg(IReg::Ip);
 
@@ -112,7 +150,7 @@ impl ProgramSource for DecodeSource<'_, '_> {
     }
 }
 
-impl Emulator {
+impl No86 {
     pub fn new(data: &[u8]) -> Result<Self> {
         if data.len() > RAM_SIZE {
             bail!("data size exceeds RAM size: {} > {}", data.len(), RAM_SIZE);
@@ -121,13 +159,25 @@ impl Emulator {
         let mut ram: Vec<u8> = vec![0; RAM_SIZE];
         ram[0..data.len()].copy_from_slice(data);
 
-        Ok(Self { ram })
+        Ok(Self {
+            ram,
+            bus_transactions: 0,
+        })
     }
 
     #[cfg(feature = "no86_trace")]
-    pub fn run(&mut self, ah: u8, al: u8) -> Result<()> {
+    pub fn run<Delegate: IODelegate>(
+        &mut self,
+        ah: u8,
+        al: u8,
+        io_delegate: &mut Delegate,
+    ) -> Result<()> {
         let mut state = self.prepare_state(ah, al);
-        let mut bus = EmuBus { ram: &mut self.ram };
+        let mut bus = EmuBus {
+            ram: &mut self.ram,
+            transactions: &mut self.bus_transactions,
+            io_delegate,
+        };
 
         #[cfg(feature = "no86_trace_state")]
         {
@@ -158,6 +208,7 @@ impl Emulator {
 
             #[cfg(feature = "no86_trace_state")]
             {
+                println!();
                 println!("{}", state);
                 println!()
             }
@@ -165,9 +216,18 @@ impl Emulator {
     }
 
     #[cfg(not(feature = "no86_trace"))]
-    pub fn run(&mut self, ah: u8, al: u8) -> Result<()> {
+    pub fn run<Delegate: IODelegate>(
+        &mut self,
+        ah: u8,
+        al: u8,
+        io_delegate: &mut Delegate,
+    ) -> Result<State86> {
         let mut state = self.prepare_state(ah, al);
-        let mut bus = EmuBus { ram: &mut self.ram };
+        let mut bus = EmuBus {
+            ram: &mut self.ram,
+            transactions: &mut self.bus_transactions,
+            io_delegate,
+        };
 
         loop {
             let mut source = DecodeSource {
@@ -178,7 +238,7 @@ impl Emulator {
             let (instruction, _) = Instruction::decode(&mut source)?;
 
             if instruction.is_iret() {
-                return Ok(());
+                return Ok(state);
             }
 
             instruction.execute(&mut state, &mut bus);

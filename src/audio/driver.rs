@@ -1,0 +1,95 @@
+use anyhow::{Result, bail};
+use nuked_opl3::{Opl3Device, OplRegisterFile};
+
+use crate::audio::no86::{IODelegate, No86};
+
+const SOUNDIMAGE_CMD_TICK: u8 = 0;
+const SOUNDIMAGE_CMD_INIT: u8 = 1;
+const SOUNDIMAGE_CMD_STOP: u8 = 2;
+const SOUNDIMAGE_CMD_SET_TUNE: u8 = 3;
+const SOUNDIMAGE_CMD_SET_FX: u8 = 4;
+
+pub struct AudioDriver {
+    opl3: Opl3Device,
+    emulator: No86,
+}
+
+struct AdLibIODelgate<'a> {
+    opl3: &'a mut Opl3Device,
+}
+
+impl IODelegate for AdLibIODelgate<'_> {
+    fn read(&mut self, port: u16, time_musec: u64) -> Option<u8> {
+        match port {
+            0x388 => {
+                self.opl3.run(time_musec as f64);
+                Some(self.opl3.read_status())
+            }
+            0x389 => Some(0),
+            _ => None,
+        }
+    }
+
+    fn write(&mut self, port: u16, val: u8, time_musec: u64) -> bool {
+        match port {
+            0x388 => self
+                .opl3
+                .write_address(val, OplRegisterFile::Primary)
+                .is_ok(),
+            0x389 => {
+                self.opl3.run(time_musec as f64);
+                self.opl3
+                    .write_data(val, OplRegisterFile::Primary, false)
+                    .is_ok()
+            }
+            _ => false,
+        }
+    }
+}
+
+impl AudioDriver {
+    pub fn new(audio_driver: &[u8], sample_rate: u32) -> Result<Self> {
+        let opl3 = Opl3Device::new(sample_rate);
+        let emulator = No86::new(audio_driver)?;
+
+        Ok(Self { opl3, emulator })
+    }
+
+    pub fn init(&mut self) -> Result<()> {
+        if self.run(SOUNDIMAGE_CMD_INIT, 0)? == 0 {
+            bail!("soundimage driver failed to initialize")
+        }
+
+        Ok(())
+    }
+
+    pub fn stop(&mut self) -> Result<()> {
+        self.run(SOUNDIMAGE_CMD_STOP, 0)?;
+        Ok(())
+    }
+
+    pub fn set_tune(&mut self, tune: u8) -> Result<()> {
+        self.run(SOUNDIMAGE_CMD_SET_TUNE, tune)?;
+        Ok(())
+    }
+
+    pub fn set_fx(&mut self, fx: u8) -> Result<()> {
+        self.run(SOUNDIMAGE_CMD_SET_FX, fx)?;
+        Ok(())
+    }
+
+    pub fn tick(&mut self) -> Result<()> {
+        self.run(SOUNDIMAGE_CMD_TICK, 0)?;
+        Ok(())
+    }
+
+    fn run(&mut self, command: u8, arg: u8) -> Result<u8> {
+        let mut io_delegate = AdLibIODelgate {
+            opl3: &mut self.opl3,
+        };
+
+        let state = self.emulator.run(command, arg, &mut io_delegate)?;
+
+        Ok(state.get_greg_lsb(super::no86::GReg::Ax))
+    }
+}

@@ -9,5 +9,6 @@
   "rust-analyzer.check.command": "clippy",
   "rust-analyzer.rustfmt.extraArgs": [
     "+nightly"
-  ]
+  ],
+  "rust-analyzer.cargo.features": []
 }

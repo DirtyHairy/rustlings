@@ -9,3 +9,5 @@ mod register;
 mod state;
 
 pub use no86::*;
+pub use register::*;
+pub use state::*;
