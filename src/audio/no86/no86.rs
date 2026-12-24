@@ -22,7 +22,7 @@ enum DecodeCacheRef {
     Empty,
     Instruction {
         index: u16,
-        len: u16,
+        len: u8,
     },
     InstructionAt(u16),
 }
@@ -94,7 +94,7 @@ impl<Delegate: IODelegate> EmuBus<Delegate> {
         {
             #[cfg(debug_assertions)]
             println!(
-                "self modifying code detected at {:#06x}",
+                "self modifying code found at {:#06x}",
                 phys_addr - RAM_SIZE as u32
             );
 
@@ -109,6 +109,11 @@ impl<Delegate: IODelegate> EmuBus<Delegate> {
     fn ivalidate_execution_cache(&mut self, mut addr: u16) {
         if let DecodeCacheRef::InstructionAt(a) = self.decode_cache_ref[addr as usize] {
             addr = a;
+
+            assert!(!matches!(
+                self.decode_cache_ref[addr as usize],
+                DecodeCacheRef::InstructionAt(_)
+            ));
         }
 
         let DecodeCacheRef::Instruction { index, len } = self.decode_cache_ref[addr as usize]
@@ -117,7 +122,7 @@ impl<Delegate: IODelegate> EmuBus<Delegate> {
         };
 
         for i in 0..len {
-            self.decode_cache_ref[addr.wrapping_add(i) as usize] = DecodeCacheRef::Empty;
+            self.decode_cache_ref[addr.wrapping_add(i as u16) as usize] = DecodeCacheRef::Empty;
         }
 
         self.recycled_decode_indices.push(index);
@@ -208,32 +213,22 @@ impl<Delegate: IODelegate> Bus for EmuBus<Delegate> {
 struct DecodeSource<'a, Delegate: IODelegate> {
     bus: &'a mut EmuBus<Delegate>,
     state: &'a mut State86,
-    bytes_read: u16,
 }
 
 impl<'a, Delegate: IODelegate> DecodeSource<'a, Delegate> {
     pub fn new(bus: &'a mut EmuBus<Delegate>, state: &'a mut State86) -> Self {
-        Self {
-            bus,
-            state,
-            bytes_read: 0,
-        }
+        Self { bus, state }
     }
 }
 
 impl<'a, Delegate: IODelegate> ProgramSource for DecodeSource<'a, Delegate> {
     fn next(&mut self) -> u8 {
         let ip = self.state.get_ireg(IReg::Ip);
-        self.bytes_read = self.bytes_read.saturating_add(1);
 
         let val = self.bus.load8(self.state.get_sreg(SReg::Cs), ip);
         self.state.set_ireg(IReg::Ip, ip.wrapping_add(1));
 
         val
-    }
-
-    fn pos(&self) -> u32 {
-        self.state.get_ireg(IReg::Ip) as u32
     }
 }
 
@@ -260,10 +255,10 @@ impl<Delegate: IODelegate> No86<Delegate> {
         }
 
         loop {
-            let mut source = DecodeSource::new(bus, state);
+            let mut source = DecodeSource::new(&mut self.bus, state);
 
             let ip = source.state.get_ireg(IReg::Ip);
-            let (instruction, metadata) = Instruction::decode(&mut source)?;
+            let (instruction, metadata, _) = Instruction::decode(&mut source)?;
 
             if instruction.is_iret() {
                 println!("stopped at IRET");
@@ -334,8 +329,6 @@ fn cached_or_decode<'a, Delegate: IODelegate>(
 
     state: &mut State86,
 ) -> Result<&'a Instruction<EmuBus<Delegate>>> {
-    let ip = state.get_ireg(IReg::Ip);
-
     if state.get_sreg(SReg::Cs) != cs {
         #[cfg(debug_assertions)]
         println!(
@@ -347,16 +340,18 @@ fn cached_or_decode<'a, Delegate: IODelegate>(
         return Ok(uncacheable_instruction_slot.as_ref().unwrap());
     }
 
+    let ip = state.get_ireg(IReg::Ip);
+
     match bus.decode_cache_ref[ip as usize] {
         DecodeCacheRef::Instruction { index, len } => {
-            state.set_ireg(IReg::Ip, ip.wrapping_add(len));
+            state.set_ireg(IReg::Ip, ip.wrapping_add(len as u16));
             bus.register_transactions(len as u64);
 
             return Ok(&decode_cache[index as usize]);
         }
         DecodeCacheRef::InstructionAt(_) => {
             #[cfg(debug_assertions)]
-            println!("multiple decode at {:#06x}", ip);
+            println!("overlapping instructions at {:#06x}", ip);
 
             bus.ivalidate_execution_cache(ip);
         }
@@ -376,7 +371,7 @@ fn cached_or_decode<'a, Delegate: IODelegate>(
 
     bus.decode_cache_ref[ip as usize] = DecodeCacheRef::Instruction { index, len };
 
-    for i in 1..len {
+    for i in 1..len as u16 {
         bus.decode_cache_ref[ip.wrapping_add(i) as usize] = DecodeCacheRef::InstructionAt(ip);
     }
     Ok(&decode_cache[index as usize])
@@ -386,9 +381,9 @@ fn cached_or_decode<'a, Delegate: IODelegate>(
 fn decode<Delegate: IODelegate>(
     bus: &mut EmuBus<Delegate>,
     state: &mut State86,
-) -> Result<(Instruction<EmuBus<Delegate>>, u16)> {
+) -> Result<(Instruction<EmuBus<Delegate>>, u8)> {
     let mut source = DecodeSource::new(bus, state);
 
-    let instruction = Instruction::decode(&mut source)?.0;
-    Ok((instruction, source.bytes_read))
+    let (instruction, _, bytes_read) = Instruction::decode(&mut source)?;
+    Ok((instruction, bytes_read))
 }

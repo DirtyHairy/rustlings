@@ -13,13 +13,14 @@ use crate::audio::no86::{
     state::{FLAG_POS_C, FLAG_POS_S, FLAG_POS_Z, State86},
 };
 
+const MAX_INSTRUCTION_LENGTH: u8 = 10;
+
 pub trait ProgramSource {
     fn next(&mut self) -> u8;
-    fn pos(&self) -> u32;
 }
 
 struct CheckedSource<'a, S: ProgramSource> {
-    initial_pos: u32,
+    bytes_read: u8,
 
     source: &'a mut S,
 }
@@ -27,7 +28,7 @@ struct CheckedSource<'a, S: ProgramSource> {
 impl<'a, S: ProgramSource> CheckedSource<'a, S> {
     fn new(source: &'a mut S) -> Self {
         Self {
-            initial_pos: source.pos(),
+            bytes_read: 0,
             source,
         }
     }
@@ -35,8 +36,9 @@ impl<'a, S: ProgramSource> CheckedSource<'a, S> {
     fn read_byte(&mut self) -> Result<u8> {
         let val = self.source.next();
 
-        if self.initial_pos == self.source.pos() {
-            bail!("instruction exceeds source size");
+        self.bytes_read += 1;
+        if self.bytes_read > MAX_INSTRUCTION_LENGTH {
+            bail!("instruction exceeds max length");
         }
 
         Ok(val)
@@ -80,7 +82,7 @@ pub struct InstructionMetadata {
 }
 
 impl<B: Bus> Instruction<B> {
-    pub fn decode<S: ProgramSource>(source: &mut S) -> Result<(Self, InstructionMetadata)> {
+    pub fn decode<S: ProgramSource>(source: &mut S) -> Result<(Self, InstructionMetadata, u8)> {
         macro_rules! op_mod_any {
             () => {
                 Operand::ModRM | Operand::ModReg | Operand::ModSReg | Operand::ModM
@@ -213,7 +215,7 @@ impl<B: Bus> Instruction<B> {
             prefix,
         };
 
-        Ok((instruction, metadata))
+        Ok((instruction, metadata, source.bytes_read))
     }
 
     pub fn is_iret(&self) -> bool {
