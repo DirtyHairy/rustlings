@@ -586,7 +586,7 @@ pub fn sar8<B: Bus>(
     let res = (op1 >> op2) as u8;
     res.store(mode1, state, bus);
 
-    let cf = ((op1 >> (op2 - 1).max(7)) & 0x01) as u16;
+    let cf = ((op1 >> (op2 - 1).min(7)) & 0x01) as u16;
 
     res.update_flags_psz(state);
     state.flags |= cf << FLAG_POS_C;
@@ -607,7 +607,7 @@ pub fn sar16<B: Bus>(
     let res = (op1 >> op2) as u16;
     res.store(mode1, state, bus);
 
-    let cf = ((op1 >> (op2 - 1).max(15)) & 0x01) as u16;
+    let cf = ((op1 >> (op2 - 1).min(15)) & 0x01) as u16;
 
     res.update_flags_psz(state);
     state.flags |= cf << FLAG_POS_C;
