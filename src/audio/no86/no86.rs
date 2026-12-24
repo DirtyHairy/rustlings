@@ -1,4 +1,4 @@
-use anyhow::{Result, bail};
+use anyhow::{Ok, Result, bail};
 
 use crate::audio::no86::{
     bus::Bus,
@@ -10,23 +10,66 @@ use crate::audio::no86::{
 const RAM_SIZE: usize = 0x20000;
 const RAM_START: u32 = 0x80000;
 
-pub struct No86 {
-    ram: Vec<u8>,
-    bus_transactions: u64,
-}
-
 pub trait IODelegate {
     fn read(&mut self, port: u16, time_musec: u64) -> Option<u8>;
     fn write(&mut self, port: u16, val: u8, time_musec: u64) -> bool;
 }
 
-struct EmuBus<'a, Delegate: IODelegate> {
-    ram: &'a mut Vec<u8>,
-    io_delegate: &'a mut Delegate,
-    transactions: &'a mut u64,
+#[allow(unused)]
+#[derive(Default, Clone)]
+enum DecodeCacheRef {
+    #[default]
+    Empty,
+    Instruction {
+        index: u16,
+        len: u16,
+    },
+    InstructionAt(u16),
 }
 
-impl<'a, Delegate: IODelegate> EmuBus<'a, Delegate> {
+pub struct No86<Delegate: IODelegate> {
+    bus: EmuBus<Delegate>,
+
+    #[allow(unused)]
+    decode_cache: Vec<Instruction<EmuBus<Delegate>>>,
+
+    cs: u16,
+    ss: u16,
+}
+
+pub struct EmuBus<Delegate: IODelegate> {
+    ram: Vec<u8>,
+    bus_transactions: u64,
+
+    io_delegate: Delegate,
+
+    decode_cache_ref: Vec<DecodeCacheRef>,
+    recycled_decode_indices: Vec<u16>,
+}
+
+impl<Delegate: IODelegate> EmuBus<Delegate> {
+    pub fn new(data: &[u8], io_delegate: Delegate) -> Result<Self> {
+        if data.len() > RAM_SIZE {
+            bail!("data size exceeds RAM size: {} > {}", data.len(), RAM_SIZE);
+        }
+
+        let mut ram: Vec<u8> = vec![0; RAM_SIZE];
+        ram[0..data.len()].copy_from_slice(data);
+
+        Ok(Self {
+            io_delegate,
+            ram,
+            bus_transactions: 0,
+            decode_cache_ref: Vec::from_fn(0x10000, |_| Default::default()),
+            recycled_decode_indices: Vec::new(),
+        })
+    }
+
+    #[inline]
+    pub fn register_transactions(&mut self, count: u64) {
+        self.bus_transactions += count;
+    }
+
     fn read_phys(&self, phys_addr: u32) -> u8 {
         if phys_addr >= RAM_START {
             self.ram
@@ -39,24 +82,58 @@ impl<'a, Delegate: IODelegate> EmuBus<'a, Delegate> {
     }
 
     fn write_phys(&mut self, phys_addr: u32, val: u8) {
-        if phys_addr >= RAM_START
-            && let Some(v) = self.ram.get_mut(phys_addr as usize - RAM_START as usize)
+        if phys_addr < RAM_START {
+            return;
+        }
+
+        if phys_addr < RAM_START + 0x10000
+            && !matches!(
+                self.decode_cache_ref[(phys_addr - RAM_START) as usize],
+                DecodeCacheRef::Empty
+            )
         {
+            #[cfg(debug_assertions)]
+            println!(
+                "self modifying code detected at {:#06x}",
+                phys_addr - RAM_SIZE as u32
+            );
+
+            self.ivalidate_execution_cache((phys_addr - RAM_START) as u16);
+        }
+
+        if let Some(v) = self.ram.get_mut(phys_addr as usize - RAM_START as usize) {
             *v = val;
         }
+    }
+
+    fn ivalidate_execution_cache(&mut self, mut addr: u16) {
+        if let DecodeCacheRef::InstructionAt(a) = self.decode_cache_ref[addr as usize] {
+            addr = a;
+        }
+
+        let DecodeCacheRef::Instruction { index, len } = self.decode_cache_ref[addr as usize]
+        else {
+            return;
+        };
+
+        for i in 0..len {
+            self.decode_cache_ref[addr.wrapping_add(i) as usize] = DecodeCacheRef::Empty;
+        }
+
+        self.recycled_decode_indices.push(index);
     }
 
     #[inline]
     fn time_musec(&self) -> u64 {
         // we assume 1 million transactions per second as a crude way to estimate
         // elapsed time
-        *self.transactions
+        self.bus_transactions
     }
 }
 
-impl<'a, Delegate: IODelegate> Bus for EmuBus<'a, Delegate> {
+impl<Delegate: IODelegate> Bus for EmuBus<Delegate> {
     fn load8(&mut self, seg: u16, addr: u16) -> u8 {
-        *self.transactions += 1;
+        self.bus_transactions += 1;
 
         let phys_addr = ((seg as u32) << 4) + addr as u32;
 
@@ -64,7 +141,7 @@ impl<'a, Delegate: IODelegate> Bus for EmuBus<'a, Delegate> {
     }
 
     fn load16(&mut self, seg: u16, addr: u16) -> u16 {
-        *self.transactions += 1;
+        self.bus_transactions += 1;
 
         let phys_addr_lsb = ((seg as u32) << 4) + addr as u32;
         let phys_addr_msb = ((seg as u32) << 4) + addr.wrapping_add(1) as u32;
@@ -76,7 +153,7 @@ impl<'a, Delegate: IODelegate> Bus for EmuBus<'a, Delegate> {
     }
 
     fn store8(&mut self, seg: u16, addr: u16, val: u8) {
-        *self.transactions += 1;
+        self.bus_transactions += 1;
 
         let phys_addr = ((seg as u32) << 4) + addr as u32;
 
@@ -84,7 +161,7 @@ impl<'a, Delegate: IODelegate> Bus for EmuBus<'a, Delegate> {
     }
 
     fn store16(&mut self, seg: u16, addr: u16, val: u16) {
-        *self.transactions += 1;
+        self.bus_transactions += 1;
 
         let phys_addr_lsb = ((seg as u32) << 4) + addr as u32;
         let phys_addr_msb = ((seg as u32) << 4) + addr.wrapping_add(1) as u32;
@@ -94,7 +171,7 @@ impl<'a, Delegate: IODelegate> Bus for EmuBus<'a, Delegate> {
     }
 
     fn io_load8(&mut self, port: u16) -> u8 {
-        *self.transactions += 1;
+        self.bus_transactions += 1;
 
         if let Some(val) = self.io_delegate.read(port, self.time_musec()) {
             return val;
@@ -114,7 +191,7 @@ impl<'a, Delegate: IODelegate> Bus for EmuBus<'a, Delegate> {
     }
 
     fn io_store8(&mut self, port: u16, val: u8) {
-        *self.transactions += 1;
+        self.bus_transactions += 1;
 
         if !self.io_delegate.write(port, val, self.time_musec()) {
             #[cfg(debug_assertions)]
@@ -128,14 +205,26 @@ impl<'a, Delegate: IODelegate> Bus for EmuBus<'a, Delegate> {
     }
 }
 
-struct DecodeSource<'a, 'b, Delegate: IODelegate> {
-    bus: &'a mut EmuBus<'b, Delegate>,
+struct DecodeSource<'a, Delegate: IODelegate> {
+    bus: &'a mut EmuBus<Delegate>,
     state: &'a mut State86,
+    bytes_read: u16,
 }
 
-impl<'a, 'b, Delegate: IODelegate> ProgramSource for DecodeSource<'a, 'b, Delegate> {
+impl<'a, Delegate: IODelegate> DecodeSource<'a, Delegate> {
+    pub fn new(bus: &'a mut EmuBus<Delegate>, state: &'a mut State86) -> Self {
+        Self {
+            bus,
+            state,
+            bytes_read: 0,
+        }
+    }
+}
+
+impl<'a, Delegate: IODelegate> ProgramSource for DecodeSource<'a, Delegate> {
     fn next(&mut self) -> u8 {
         let ip = self.state.get_ireg(IReg::Ip);
+        self.bytes_read = self.bytes_read.saturating_add(1);
 
         let val = self.bus.load8(self.state.get_sreg(SReg::Cs), ip);
         self.state.set_ireg(IReg::Ip, ip.wrapping_add(1));
@@ -148,34 +237,21 @@ impl<'a, 'b, Delegate: IODelegate> ProgramSource for DecodeSource<'a, 'b, Delega
     }
 }
 
-impl No86 {
-    pub fn new(data: &[u8]) -> Result<Self> {
-        if data.len() > RAM_SIZE {
-            bail!("data size exceeds RAM size: {} > {}", data.len(), RAM_SIZE);
-        }
-
-        let mut ram: Vec<u8> = vec![0; RAM_SIZE];
-        ram[0..data.len()].copy_from_slice(data);
+impl<Delegate: IODelegate> No86<Delegate> {
+    pub fn new(data: &[u8], io_delegate: Delegate) -> Result<Self> {
+        let bus = EmuBus::new(data, io_delegate)?;
 
         Ok(Self {
-            ram,
-            bus_transactions: 0,
+            bus,
+            decode_cache: Vec::new(),
+            cs: (RAM_START >> 4) as u16,
+            ss: (RAM_START >> 4) as u16 + 0x1000,
         })
     }
 
     #[cfg(feature = "no86_trace")]
-    pub fn run<Delegate: IODelegate>(
-        &mut self,
-        ah: u8,
-        al: u8,
-        io_delegate: &mut Delegate,
-    ) -> Result<State86> {
+    pub fn run(&mut self, ah: u8, al: u8) -> Result<State86> {
         let mut state = self.prepare_state(ah, al);
-        let mut bus = EmuBus {
-            ram: &mut self.ram,
-            transactions: &mut self.bus_transactions,
-            io_delegate,
-        };
 
         #[cfg(feature = "no86_trace_state")]
         {
@@ -184,25 +260,22 @@ impl No86 {
         }
 
         loop {
-            let mut source = DecodeSource {
-                bus: &mut bus,
-                state: &mut state,
-            };
+            let mut source = DecodeSource::new(bus, state);
 
             let ip = source.state.get_ireg(IReg::Ip);
             let (instruction, metadata) = Instruction::decode(&mut source)?;
 
             if instruction.is_iret() {
                 println!("stopped at IRET");
-                println!("memory: 0xed = {:#04x}", bus.ram[0xed]);
-                println!("memory: 0xf0 = {:#04x}", bus.ram[0xf0]);
-                println!("memory: 0xee = {:#04x}", bus.ram[0xee]);
+                println!("memory: 0xed = {:#04x}", self.bus.ram[0xed]);
+                println!("memory: 0xf0 = {:#04x}", self.bus.ram[0xf0]);
+                println!("memory: 0xee = {:#04x}", self.bus.ram[0xee]);
                 return Ok(state);
             }
 
             println!("{:#06x}: {}", ip, metadata.disassemble());
 
-            instruction.execute(&mut state, &mut bus);
+            instruction.execute(&mut state, &mut self.bus);
 
             #[cfg(feature = "no86_trace_state")]
             {
@@ -214,40 +287,35 @@ impl No86 {
     }
 
     #[cfg(not(feature = "no86_trace"))]
-    pub fn run<Delegate: IODelegate>(
-        &mut self,
-        ah: u8,
-        al: u8,
-        io_delegate: &mut Delegate,
-    ) -> Result<State86> {
+    pub fn run(&mut self, ah: u8, al: u8) -> Result<State86> {
         let mut state = self.prepare_state(ah, al);
-        let mut bus = EmuBus {
-            ram: &mut self.ram,
-            transactions: &mut self.bus_transactions,
-            io_delegate,
-        };
-
         loop {
-            let mut source = DecodeSource {
-                bus: &mut bus,
-                state: &mut state,
-            };
-
-            let (instruction, _) = Instruction::decode(&mut source)?;
+            let mut uncacheable_instruction_slot: Option<Instruction<EmuBus<Delegate>>> = None;
+            let instruction = cached_or_decode(
+                self.cs,
+                &mut self.bus,
+                &mut self.decode_cache,
+                &mut uncacheable_instruction_slot,
+                &mut state,
+            )?;
 
             if instruction.is_iret() {
                 return Ok(state);
             }
 
-            instruction.execute(&mut state, &mut bus);
+            instruction.execute(&mut state, &mut self.bus);
         }
+    }
+
+    pub fn get_io_delegate(&mut self) -> &mut Delegate {
+        &mut self.bus.io_delegate
     }
 
     fn prepare_state(&self, ah: u8, al: u8) -> State86 {
         let mut state: State86 = Default::default();
 
-        state.set_sreg(SReg::Cs, (RAM_START >> 4) as u16);
-        state.set_sreg(SReg::Ss, ((RAM_START + 0x10000) >> 4) as u16);
+        state.set_sreg(SReg::Cs, self.cs);
+        state.set_sreg(SReg::Ss, self.ss);
         state.set_ireg(IReg::Sp, 0xffff);
 
         state.set_greg_msb(GReg::Ax, ah);
@@ -255,4 +323,72 @@ impl No86 {
 
         state
     }
+}
+
+#[allow(unused)]
+fn cached_or_decode<'a, Delegate: IODelegate>(
+    cs: u16,
+    bus: &mut EmuBus<Delegate>,
+    decode_cache: &'a mut Vec<Instruction<EmuBus<Delegate>>>,
+    uncacheable_instruction_slot: &'a mut Option<Instruction<EmuBus<Delegate>>>,
+
+    state: &mut State86,
+) -> Result<&'a Instruction<EmuBus<Delegate>>> {
+    let ip = state.get_ireg(IReg::Ip);
+
+    if state.get_sreg(SReg::Cs) != cs {
+        #[cfg(debug_assertions)]
+        println!(
+            "executing instruction from unexpected segment {:#06x}",
+            state.get_sreg(SReg::Cs)
+        );
+
+        *uncacheable_instruction_slot = Some(decode(bus, state)?.0);
+        return Ok(uncacheable_instruction_slot.as_ref().unwrap());
+    }
+
+    match bus.decode_cache_ref[ip as usize] {
+        DecodeCacheRef::Instruction { index, len } => {
+            state.set_ireg(IReg::Ip, ip.wrapping_add(len));
+            bus.register_transactions(len as u64);
+
+            return Ok(&decode_cache[index as usize]);
+        }
+        DecodeCacheRef::InstructionAt(_) => {
+            #[cfg(debug_assertions)]
+            println!("multiple decode at {:#06x}", ip);
+
+            bus.ivalidate_execution_cache(ip);
+        }
+        DecodeCacheRef::Empty => (),
+    }
+
+    let (instruction, len) = decode(bus, state)?;
+
+    let index = if let Some(index) = bus.recycled_decode_indices.pop() {
+        decode_cache[index as usize] = instruction;
+
+        index
+    } else {
+        decode_cache.push(instruction);
+        (decode_cache.len() - 1) as u16
+    };
+
+    bus.decode_cache_ref[ip as usize] = DecodeCacheRef::Instruction { index, len };
+
+    for i in 1..len {
+        bus.decode_cache_ref[ip.wrapping_add(i) as usize] = DecodeCacheRef::InstructionAt(ip);
+    }
+    Ok(&decode_cache[index as usize])
+}
+
+#[allow(unused)]
+fn decode<Delegate: IODelegate>(
+    bus: &mut EmuBus<Delegate>,
+    state: &mut State86,
+) -> Result<(Instruction<EmuBus<Delegate>>, u16)> {
+    let mut source = DecodeSource::new(bus, state);
+
+    let instruction = Instruction::decode(&mut source)?.0;
+    Ok((instruction, source.bytes_read))
 }
