@@ -31,6 +31,10 @@ sdl3 = "0.20.0"
 strum = { version = "0.28.0", features = ["derive"] }
 strum_macros = "0.28.0"
 
+[profile.dev]
+opt-level = 1
+
 [profile.release]
 lto = true
 strip = true
+codegen-units = 1
