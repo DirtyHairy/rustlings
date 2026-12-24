@@ -133,6 +133,14 @@ fn main() -> Result<()> {
                         .short('s'),
                 )
                 .about("render audio to wav"),
+        )
+        .subcommand(
+            Command::new("play-audio").arg(
+                Arg::new(ARG_GAME_DATA_PATH)
+                    .required(true)
+                    .help("path to lemmings data files")
+                    .index(1),
+            ),
         );
 
     let matches = command.clone().get_matches();
@@ -179,6 +187,10 @@ fn main() -> Result<()> {
             *subcommand_matches.get_one::<u8>("fx").unwrap(),
             *subcommand_matches.get_one::<u32>("time").unwrap(),
         ),
+
+        Some(("play-audio", subcommand_matches)) => {
+            cmd::play_audio::main(game_data_path(subcommand_matches))
+        }
 
         _ => command.print_help().map_err(anyhow::Error::from),
     }
