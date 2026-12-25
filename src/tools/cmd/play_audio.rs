@@ -14,7 +14,7 @@ struct Cli {
 }
 
 const INPUT_POS_X: u16 = 0;
-const INPUT_POS_Y: u16 = 5;
+const INPUT_POS_Y: u16 = 6;
 
 const TUNE_NAMES: &[&str] = &[
     "[none]",
@@ -55,7 +55,7 @@ impl Cli {
             .queue(terminal::Clear(terminal::ClearType::All))?
             .queue(cursor::MoveTo(0, 0))?
             .queue(style::Print(format!(
-                "selected tune: {}: {}",
+                "selected tune: {} - {}",
                 self.selected_tune, TUNE_NAMES[self.selected_tune as usize]
             )))?
             .queue(cursor::MoveToNextLine(1))?
@@ -65,8 +65,10 @@ impl Cli {
             )))?
             .queue(cursor::MoveToNextLine(2))?
             .queue(style::Print(
-                "up/down: change tune, s: stop, r: restart, x: play effect, q: quit",
+                "up/down: change tune, left/right: change effect",
             ))?
+            .queue(cursor::MoveToNextLine(1))?
+            .queue(style::Print("s: stop, r: restart, x: play effect, q: quit"))?
             .queue(cursor::MoveTo(INPUT_POS_X, INPUT_POS_Y))?
             .flush()?;
 
@@ -109,11 +111,11 @@ impl Cli {
                         self.redraw()?;
                     }
                     event::KeyCode::Left => {
-                        self.selected_fx = self.selected_fx.saturating_sub(1);
+                        self.selected_fx = self.selected_fx.wrapping_sub(1);
                         self.redraw()?;
                     }
                     event::KeyCode::Right => {
-                        self.selected_fx = self.selected_fx.saturating_add(1);
+                        self.selected_fx = self.selected_fx.wrapping_add(1);
                         self.redraw()?;
                     }
                     event::KeyCode::Char('s') => self.audio_engine.stop()?,
