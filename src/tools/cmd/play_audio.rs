@@ -4,17 +4,22 @@ use std::{
 };
 
 use anyhow::Result;
-use crossterm::{ExecutableCommand, QueueableCommand, cursor, event, style, terminal};
+use crossterm::{
+    ExecutableCommand, QueueableCommand, cursor, event,
+    style::{self, StyledContent, Stylize},
+    terminal,
+};
 use rustlings::{audio::AudioEngine, game_data::read_game_data};
 
 struct Cli {
     audio_engine: AudioEngine,
     selected_tune: u8,
     selected_fx: u8,
+    volume: u8,
 }
 
 const INPUT_POS_X: u16 = 0;
-const INPUT_POS_Y: u16 = 6;
+const INPUT_POS_Y: u16 = 7;
 
 const TUNE_NAMES: &[&str] = &[
     "[none]",
@@ -41,12 +46,17 @@ const TUNE_NAMES: &[&str] = &[
     "Tim10",
 ];
 
+fn bold(text: &str) -> StyledContent<&str> {
+    style::style(text).attribute(style::Attribute::Bold)
+}
+
 impl Cli {
     fn new(audio_engine: AudioEngine) -> Self {
         Self {
             audio_engine,
             selected_tune: 0,
             selected_fx: 0,
+            volume: 255,
         }
     }
 
@@ -63,12 +73,29 @@ impl Cli {
                 "selected effect: {}",
                 self.selected_fx
             )))?
-            .queue(cursor::MoveToNextLine(2))?
-            .queue(style::Print(
-                "up/down: change tune, left/right: change effect",
-            ))?
             .queue(cursor::MoveToNextLine(1))?
-            .queue(style::Print("s: stop, r: restart, x: play effect, q: quit"))?
+            .queue(style::Print(format!("volume: {}", self.volume)))?
+            .queue(style::Print(if self.audio_engine.is_paused() {
+                " , playback paused"
+            } else {
+                ""
+            }))?
+            .queue(cursor::MoveToNextLine(2))?
+            .queue(style::Print(format!(
+                "{}: change tune, {}: change effect, {}: change volume",
+                bold("up/down"),
+                bold("left/right"),
+                bold("+/-")
+            )))?
+            .queue(cursor::MoveToNextLine(1))?
+            .queue(style::Print(format!(
+                "{}: stop, {}: restart, {}: play effect, {}: pause / resume, {}: quit",
+                bold("s"),
+                bold("r"),
+                bold("x"),
+                bold("p"),
+                bold("q")
+            )))?
             .queue(cursor::MoveTo(INPUT_POS_X, INPUT_POS_Y))?
             .flush()?;
 
@@ -118,9 +145,28 @@ impl Cli {
                         self.selected_fx = self.selected_fx.wrapping_add(1);
                         self.redraw()?;
                     }
+                    event::KeyCode::Char('+') => {
+                        self.volume = self.volume.saturating_add(16);
+                        self.audio_engine.set_volume(self.volume)?;
+                        self.redraw()?;
+                    }
+                    event::KeyCode::Char('-') => {
+                        self.volume = self.volume.saturating_sub(16);
+                        self.audio_engine.set_volume(self.volume)?;
+                        self.redraw()?;
+                    }
                     event::KeyCode::Char('s') => self.audio_engine.stop()?,
                     event::KeyCode::Char('r') => self.restart_tune()?,
                     event::KeyCode::Char('x') => self.audio_engine.start_fx(self.selected_fx)?,
+                    event::KeyCode::Char('p') => {
+                        if self.audio_engine.is_paused() {
+                            self.audio_engine.resume()?;
+                        } else {
+                            self.audio_engine.pause()?;
+                        }
+
+                        self.redraw()?;
+                    }
                     event::KeyCode::Char('q') => break,
                     _ => (),
                 },
