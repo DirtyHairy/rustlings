@@ -60,7 +60,7 @@ impl<Delegate: IODelegate> EmuBus<Delegate> {
             io_delegate,
             ram,
             bus_transactions: 0,
-            decode_cache_ref: Vec::from_fn(0x10000, |_| Default::default()),
+            decode_cache_ref: vec![Default::default(); 0x10000],
             recycled_decode_indices: Vec::new(),
         })
     }
