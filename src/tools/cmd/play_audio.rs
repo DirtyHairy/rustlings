@@ -117,7 +117,11 @@ impl Cli {
         loop {
             #[allow(clippy::single_match)]
             match event::read()? {
-                event::Event::Key(event::KeyEvent { code, .. }) => match code {
+                event::Event::Key(event::KeyEvent {
+                    code,
+                    kind: event::KeyEventKind::Press | event::KeyEventKind::Repeat,
+                    ..
+                }) => match code {
                     event::KeyCode::Up => {
                         self.selected_tune = self.selected_tune.wrapping_add(1);
                         if self.selected_tune as usize >= TUNE_NAMES.len() {
