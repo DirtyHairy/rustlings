@@ -1194,7 +1194,7 @@ pub const INSTRUCTIONS_GRP1: [InstructionGrp; 8] = [
     // 0x04
     InstructionGrp::new(Opcode::And),
     // 0x05
-    InstructionGrp::undefined(),
+    InstructionGrp::new(Opcode::Sub),
     // 0x06
     InstructionGrp::undefined(),
     // 0x07
