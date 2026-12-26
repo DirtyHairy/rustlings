@@ -114,7 +114,7 @@ impl<'texture_creator, 'audio_engine> SceneLevel<'texture_creator, 'audio_engine
         let fade_controller =
             FadeController::new(fade_state, FADEIN_MUSEC_LEVEL, FADEOUT_MUSEC_LEVEL);
         let tune = if level.extended_graphics_set > 0 {
-            TUNE_SPECIAL[level.extended_graphics_set as usize]
+            TUNE_SPECIAL[level.extended_graphics_set as usize - 1]
         } else {
             TUNE_PROGRESSION[global_state.current_tune_index]
         };
