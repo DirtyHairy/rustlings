@@ -189,7 +189,7 @@ pub fn main(game_path: &Path) -> Result<()> {
     let game_data = read_game_data(game_path)?;
     let sdl_context = sdl3::init()?;
 
-    Cli::new(AudioEngine::initialize(&game_data)?).run()?;
+    Cli::new(AudioEngine::initialize(&sdl_context, &game_data)).run()?;
 
     drop(sdl_context);
     Ok(())

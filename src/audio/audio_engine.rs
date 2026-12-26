@@ -1,7 +1,10 @@
 use std::time::Instant;
 
 use anyhow::{Result, anyhow};
-use sdl3::audio::{AudioCallback, AudioFormat, AudioSpec, AudioStreamWithCallback};
+use sdl3::{
+    Sdl,
+    audio::{AudioCallback, AudioFormat, AudioSpec, AudioStreamWithCallback},
+};
 
 use crate::{audio::SoundImageAdlib, game_data::GameData};
 
@@ -9,7 +12,7 @@ const SAMPLE_RATE: u32 = 44100;
 const PAUSE_AFTER_MSEC: u128 = 10;
 
 pub struct AudioEngine {
-    stream: AudioStreamWithCallback<SoundImageCallback>,
+    stream: Option<AudioStreamWithCallback<SoundImageCallback>>,
     paused: bool,
 }
 
@@ -64,13 +67,27 @@ impl AudioCallback<i16> for SoundImageCallback {
 }
 
 impl AudioEngine {
-    pub fn initialize(game_data: &GameData) -> Result<Self> {
-        let mut sound_image = SoundImageAdlib::new(&game_data.sound_image_adlib, SAMPLE_RATE)?;
+    pub fn initialize(sdl_context: &Sdl, game_data: &GameData) -> Self {
+        let fallback = Self {
+            stream: None,
+            paused: false,
+        };
 
-        sound_image.init()?;
+        let mut sound_image = match SoundImageAdlib::new(&game_data.sound_image_adlib, SAMPLE_RATE)
+        {
+            Ok(sound_image) => sound_image,
+            Err(err) => {
+                println!("failed to load soundimage: {}", err);
+                return fallback;
+            }
+        };
+
+        if let Err(err) = sound_image.init() {
+            println!("soundimage failed to intialize: {}", err);
+            return fallback;
+        }
 
         let audio_callback = SoundImageCallback::new(sound_image);
-        let sdl_context = sdl3::init()?;
 
         let spec = AudioSpec {
             freq: Some(SAMPLE_RATE as i32),
@@ -78,19 +95,29 @@ impl AudioEngine {
             format: Some(AudioFormat::S16LE),
         };
 
-        let stream = sdl_context
-            .audio()?
-            .open_playback_stream(&spec, audio_callback)?;
+        let stream = match sdl_context
+            .audio()
+            .and_then(|audio| audio.open_playback_stream(&spec, audio_callback))
+        {
+            Ok(stream) => stream,
+            Err(err) => {
+                println!("failed to initialize audio: {}", err);
+                return fallback;
+            }
+        };
 
-        Ok(Self {
-            stream,
+        Self {
+            stream: Some(stream),
             paused: false,
-        })
+        }
     }
 
     pub fn start_tune(&mut self, tune: u8) -> Result<()> {
-        let mut callback = self
-            .stream
+        let Some(stream) = self.stream.as_mut() else {
+            return Ok(());
+        };
+
+        let mut callback = stream
             .lock()
             .ok_or_else(|| anyhow!("failed to lock audio stream"))?;
 
@@ -100,15 +127,18 @@ impl AudioEngine {
         drop(callback);
 
         if !self.paused {
-            self.stream.resume()?;
+            stream.resume()?;
         }
 
         Ok(())
     }
 
     pub fn start_fx(&mut self, fx: u8) -> Result<()> {
-        let mut callback = self
-            .stream
+        let Some(stream) = self.stream.as_mut() else {
+            return Ok(());
+        };
+
+        let mut callback = stream
             .lock()
             .ok_or_else(|| anyhow!("failed to lock audio stream"))?;
 
@@ -118,15 +148,18 @@ impl AudioEngine {
         drop(callback);
 
         if !self.paused {
-            self.stream.resume()?;
+            stream.resume()?;
         }
 
         Ok(())
     }
 
     pub fn stop(&mut self) -> Result<()> {
-        let mut callback = self
-            .stream
+        let Some(stream) = self.stream.as_mut() else {
+            return Ok(());
+        };
+
+        let mut callback = stream
             .lock()
             .ok_or_else(|| anyhow!("failed to lock audio stream"))?;
 
@@ -135,17 +168,24 @@ impl AudioEngine {
     }
 
     pub fn pause(&mut self) -> Result<()> {
+        let Some(stream) = self.stream.as_mut() else {
+            return Ok(());
+        };
+
         self.paused = true;
-        self.stream.pause()?;
+        stream.pause()?;
 
         Ok(())
     }
 
     pub fn resume(&mut self) -> Result<()> {
+        let Some(stream) = self.stream.as_mut() else {
+            return Ok(());
+        };
+
         self.paused = false;
 
-        let callback = self
-            .stream
+        let callback = stream
             .lock()
             .ok_or_else(|| anyhow!("failed to lock audio stream"))?;
 
@@ -153,14 +193,18 @@ impl AudioEngine {
         drop(callback);
 
         if !stopped {
-            self.stream.resume()?;
+            stream.resume()?;
         }
 
         Ok(())
     }
 
     pub fn set_volume(&mut self, volume: u8) -> Result<()> {
-        self.stream.set_gain((volume as f32) / 255.)?;
+        let Some(stream) = self.stream.as_mut() else {
+            return Ok(());
+        };
+
+        stream.set_gain((volume as f32) / 255.)?;
 
         Ok(())
     }
