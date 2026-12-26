@@ -1,4 +1,5 @@
 use crate::{
+    scenes::scene_level::audio_event::AudioEvent,
     scenes::scene_level::simulation::{LemmingVerdict, test::fixture::TerrainFixtureBuilder},
     state::{
         Activity, ActivityStateFloating, Direction, LemmingAnimation, LemmingState, ObjectsState,
@@ -27,7 +28,11 @@ fn floater_pre_umbrella_advances() {
     let lemming_fixture = floater_at_tick(0, LemmingAnimation::PreUmbrella, 0);
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Continue);
     assert_eq!(
@@ -50,7 +55,11 @@ fn floater_opens_umbrella() {
     let lemming_fixture = floater_at_tick(3, LemmingAnimation::PreUmbrella, 3);
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Continue);
     assert_eq!(
@@ -74,7 +83,11 @@ fn floater_bounces_up() {
     let lemming_fixture = floater_at_tick(4, LemmingAnimation::Umbrella, 1);
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Continue);
     assert_eq!(
@@ -96,7 +109,11 @@ fn floater_hovers() {
     let lemming_fixture = floater_at_tick(5, LemmingAnimation::Umbrella, 1);
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Continue);
     assert_eq!(
@@ -117,7 +134,11 @@ fn floater_slow_descent() {
     let lemming_fixture = floater_at_tick(6, LemmingAnimation::Umbrella, 1);
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Continue);
     assert_eq!(
@@ -139,7 +160,11 @@ fn floater_steady_descent() {
     let lemming_fixture = floater_at_tick(8, LemmingAnimation::Umbrella, 0);
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Continue);
     assert_eq!(
@@ -164,7 +189,11 @@ fn floater_lands_on_ground() {
     let lemming_fixture = floater_at_tick(10, LemmingAnimation::Umbrella, 0);
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Continue);
     assert_eq!(

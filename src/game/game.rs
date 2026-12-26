@@ -2,6 +2,7 @@ use std::{path::Path, rc::Rc};
 
 use anyhow::{Context, Result};
 use rustlings::{
+    audio::AudioEngine,
     game_data::{GameData, read_game_data},
     sdl::{current_refresh_rate, get_canvas_vsync},
 };
@@ -103,6 +104,7 @@ pub fn run(config: &Config) -> Result<()> {
     };
 
     let (sdl_context, window) = init_sdl(config)?;
+    let mut audio_engine = AudioEngine::initialize(&sdl_context, &game_data);
 
     // Creating the canvas consumes the window. However, we need to preserve it in order
     // to spawn a new canvas if we lose context (see below), so we clone it. Looks expensive,
@@ -118,6 +120,7 @@ pub fn run(config: &Config) -> Result<()> {
                 Rc::clone(&game_data),
                 game_state,
                 &render_configuration,
+                &mut audio_engine,
                 &mut canvas,
                 &texture_creator,
             )?;

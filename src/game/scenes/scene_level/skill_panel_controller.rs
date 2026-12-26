@@ -1,12 +1,16 @@
 use std::time::Instant;
 
 use bitflags::bitflags;
-use rustlings::game_data::{Level, SCREEN_HEIGHT, SKILL_PANEL_HEIGHT, SKILL_TILE_WIDTH, Skill};
+use rustlings::{
+    audio::EFFECT_SELECT_SKILL,
+    game_data::{Level, SCREEN_HEIGHT, SKILL_PANEL_HEIGHT, SKILL_TILE_WIDTH, Skill},
+};
 use sdl3::keyboard::Keycode;
 use strum::EnumCount;
 
 use crate::{
     scene::{MouseButton, MouseCoordinates, SceneEvent},
+    scenes::scene_level::audio_event::AudioEvent,
     state::{ArmageddonState, SceneStateLevel},
 };
 
@@ -34,6 +38,11 @@ pub struct SkillPanelController {
 const ARGMAGEDDON_TIMEOUT_MSEC: u128 = 250;
 const SKILL_PANEL_Y: u32 = SCREEN_HEIGHT - SKILL_PANEL_HEIGHT;
 
+fn set_skill(state: &mut SceneStateLevel, skill: Skill, audio_event: &mut AudioEvent) {
+    state.selected_skill = skill;
+    audio_event.play_fx(EFFECT_SELECT_SKILL);
+}
+
 impl SkillPanelController {
     pub fn new(level: &Level) -> Self {
         Self {
@@ -42,10 +51,15 @@ impl SkillPanelController {
         }
     }
 
-    pub fn dispatch_event(&mut self, event: SceneEvent, state: &mut SceneStateLevel) -> bool {
+    pub fn dispatch_event(
+        &mut self,
+        event: SceneEvent,
+        state: &mut SceneStateLevel,
+        audio_event: &mut AudioEvent,
+    ) -> bool {
         match event {
             SceneEvent::MouseDown(MouseButton::Left, MouseCoordinates { x, y, .. }) => {
-                self.handle_mouse_down(state, x, y)
+                self.handle_mouse_down(state, x, y, audio_event)
             }
             SceneEvent::MouseUp(MouseButton::Left, _) => self.handle_mouse_up(state),
             SceneEvent::KeyDown { keycode, .. } => match keycode {
@@ -58,35 +72,35 @@ impl SkillPanelController {
                     false
                 }
                 Keycode::_1 => {
-                    state.selected_skill = Skill::from_repr(0).unwrap();
+                    set_skill(state, Skill::from_repr(0).unwrap(), audio_event);
                     true
                 }
                 Keycode::_2 => {
-                    state.selected_skill = Skill::from_repr(1).unwrap();
+                    set_skill(state, Skill::from_repr(1).unwrap(), audio_event);
                     true
                 }
                 Keycode::_3 => {
-                    state.selected_skill = Skill::from_repr(2).unwrap();
+                    set_skill(state, Skill::from_repr(2).unwrap(), audio_event);
                     true
                 }
                 Keycode::_4 => {
-                    state.selected_skill = Skill::from_repr(3).unwrap();
+                    set_skill(state, Skill::from_repr(3).unwrap(), audio_event);
                     true
                 }
                 Keycode::_5 => {
-                    state.selected_skill = Skill::from_repr(4).unwrap();
+                    set_skill(state, Skill::from_repr(4).unwrap(), audio_event);
                     true
                 }
                 Keycode::_6 => {
-                    state.selected_skill = Skill::from_repr(5).unwrap();
+                    set_skill(state, Skill::from_repr(5).unwrap(), audio_event);
                     true
                 }
                 Keycode::_7 => {
-                    state.selected_skill = Skill::from_repr(6).unwrap();
+                    set_skill(state, Skill::from_repr(6).unwrap(), audio_event);
                     true
                 }
                 Keycode::_8 => {
-                    state.selected_skill = Skill::from_repr(7).unwrap();
+                    set_skill(state, Skill::from_repr(7).unwrap(), audio_event);
                     true
                 }
                 Keycode::P => {
@@ -130,7 +144,13 @@ impl SkillPanelController {
         !(self.incrementing.is_empty() && self.decrementing.is_empty())
     }
 
-    fn handle_mouse_down(&mut self, state: &mut SceneStateLevel, x: u32, y: u32) -> bool {
+    fn handle_mouse_down(
+        &mut self,
+        state: &mut SceneStateLevel,
+        x: u32,
+        y: u32,
+        audio_event: &mut AudioEvent,
+    ) -> bool {
         const ORDERED_SKILLS: [Skill; Skill::COUNT] = [
             Skill::Climber,
             Skill::Floater,
@@ -158,7 +178,11 @@ impl SkillPanelController {
                 false
             }
             2..10 => {
-                state.selected_skill = ORDERED_SKILLS[(tile_index - 2) as usize];
+                set_skill(
+                    state,
+                    ORDERED_SKILLS[(tile_index - 2) as usize],
+                    audio_event,
+                );
                 true
             }
             10 => {

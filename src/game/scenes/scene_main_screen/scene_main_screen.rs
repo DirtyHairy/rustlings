@@ -363,7 +363,7 @@ impl<'texture_creator> Scene<'texture_creator> for SceneMainScreen<'texture_crea
                 )?;
 
                 if self.global_state.audio_setting != AudioSetting::None {
-                    let iframe = if self.global_state.audio_setting == AudioSetting::Music {
+                    let iframe = if self.global_state.audio_setting == AudioSetting::All {
                         0
                     } else {
                         1

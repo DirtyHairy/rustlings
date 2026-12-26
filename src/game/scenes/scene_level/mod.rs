@@ -1,3 +1,4 @@
+mod audio_event;
 mod cache;
 mod renderer;
 mod scene_level;

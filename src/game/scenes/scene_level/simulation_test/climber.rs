@@ -1,4 +1,5 @@
 use crate::{
+    scenes::scene_level::audio_event::AudioEvent,
     scenes::scene_level::simulation::test::fixture::TerrainFixtureBuilder,
     state::{
         Activity,
@@ -22,7 +23,11 @@ fn walker_starts_climbing_at_boundary() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -53,7 +58,11 @@ fn climber_does_nothing_without_ledge_in_frame_0_to_2() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -80,7 +89,11 @@ fn test_climber_gropes(frame: usize, delta: u32) {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -109,7 +122,11 @@ fn test_climber_does_not_grope(frame: usize, delta: u32) {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(lemming.activity, Activity::Climbing);
 }
@@ -151,7 +168,11 @@ fn climber_groping_into_the_top_turns_and_resets() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -180,7 +201,11 @@ fn climber_ascends_on_all_other_frames() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -207,7 +232,11 @@ fn climber_right_ascending_into_the_ceiling_turns_and_falls() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -238,7 +267,11 @@ fn climber_left_ascending_into_the_ceiling_turns_and_falls() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -271,7 +304,11 @@ fn climber_right_ascending_into_a_ledge_turns_and_falls() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -304,7 +341,11 @@ fn climber_left_ascending_into_a_ledge_turns_and_falls() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -335,7 +376,11 @@ fn hoister_ascends_in_frames_1_to_3() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -362,7 +407,11 @@ fn hoister_turns_if_it_ascends_into_the_ceiling_in_frames_1_to_3() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -390,7 +439,11 @@ fn hoister_does_nothing_on_frames_4_to_6() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -415,7 +468,11 @@ fn hoister_transitions_to_walking_in_frame_7() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -441,7 +498,11 @@ fn hoister_turns_and_walks_if_it_hits_the_ceiling_in_frame_7() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,

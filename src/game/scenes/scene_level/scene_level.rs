@@ -1,10 +1,13 @@
 use std::{collections::VecDeque, rc::Rc};
 
 use anyhow::Result;
-use rustlings::game_data::{
-    Bitmap, ENGINE_TICKS_PER_SECOND, ENGINE_TICKS_PER_SECOND_REALTIME, GameData, LEVEL_HEIGHT,
-    LEVEL_WIDTH, Level, LevelParameters, SCREEN_HEIGHT, SCREEN_WIDTH, Skill,
-    file::ground::InteractionType,
+use rustlings::{
+    audio::{AudioEngine, EFFECT_ASSIGN_SKILL, TUNE_PROGRESSION, TUNE_SPECIAL},
+    game_data::{
+        Bitmap, ENGINE_TICKS_PER_SECOND, ENGINE_TICKS_PER_SECOND_REALTIME, GameData, LEVEL_HEIGHT,
+        LEVEL_WIDTH, Level, LevelParameters, SCREEN_HEIGHT, SCREEN_WIDTH, Skill,
+        file::ground::InteractionType,
+    },
 };
 use sdl3::{
     keyboard::{Keycode, Mod},
@@ -17,6 +20,7 @@ use crate::{
     scenes::{
         common::{FADEIN_MUSEC_LEVEL, FADEOUT_MUSEC_LEVEL, FadeController},
         scene_level::{
+            audio_event::AudioEvent,
             cache::Cache,
             renderer::{Redraw, Renderer},
             selection_controller::{SelectionController, SelectionMode},
@@ -32,9 +36,12 @@ use crate::{
     state::{GameState, SceneStateLevel},
 };
 
-pub struct SceneLevel<'texture_creator> {
+pub struct SceneLevel<'texture_creator, 'audio_engine> {
     global_state: GameStateGlobal,
     state: Box<SceneStateLevel>,
+
+    audio_engine: &'audio_engine mut AudioEngine,
+    tune: u8,
 
     renderer: Renderer<'texture_creator>,
     scroll_controller: ScrollController,
@@ -44,6 +51,7 @@ pub struct SceneLevel<'texture_creator> {
     simulation: Simulation,
 
     level_parameters: LevelParameters,
+    is_special_level: bool,
     clock_offset_musec: u64,
 
     shift_down: bool,
@@ -54,12 +62,13 @@ pub struct SceneLevel<'texture_creator> {
     cache: Cache,
 }
 
-impl<'texture_creator> SceneLevel<'texture_creator> {
+impl<'texture_creator, 'audio_engine> SceneLevel<'texture_creator, 'audio_engine> {
     pub fn new<T>(
         game_data: Rc<GameData>,
         global_state: GameStateGlobal,
         state: Option<(FadeState, Box<SceneStateLevel>)>,
         render_configuration: &RenderConfiguration,
+        audio_engine: &'audio_engine mut AudioEngine,
         texture_creator: &'texture_creator TextureCreator<T>,
     ) -> Result<Self> {
         let level = game_data.resolve_level(global_state.current_level)?;
@@ -88,6 +97,8 @@ impl<'texture_creator> SceneLevel<'texture_creator> {
                 )?;
                 simulation.initialize(&mut scene_state);
 
+                audio_engine.set_volume(255)?;
+
                 (None, scene_state)
             }
         };
@@ -102,11 +113,20 @@ impl<'texture_creator> SceneLevel<'texture_creator> {
         let selection_controller = SelectionController::new();
         let fade_controller =
             FadeController::new(fade_state, FADEIN_MUSEC_LEVEL, FADEOUT_MUSEC_LEVEL);
+        let tune = if level.extended_graphics_set > 0 {
+            TUNE_SPECIAL[level.extended_graphics_set as usize]
+        } else {
+            TUNE_PROGRESSION[global_state.current_tune_index]
+        };
+        let is_special_level = level.extended_graphics_set > 0;
 
         Ok(SceneLevel {
             clock_offset_musec: scene_state.clock_musec,
             global_state,
             state: scene_state,
+            audio_engine,
+            tune,
+            is_special_level,
             renderer,
             scroll_controller,
             selection_controller,
@@ -131,7 +151,9 @@ impl<'texture_creator> SceneLevel<'texture_creator> {
     }
 
     fn simulation_tick(&mut self) {
-        self.simulation.tick(&mut self.state);
+        let mut audio_event = AudioEvent::new();
+        self.simulation.tick(&mut self.state, &mut audio_event);
+
         self.cache.clear_selection();
 
         self.selection_controller
@@ -139,9 +161,15 @@ impl<'texture_creator> SceneLevel<'texture_creator> {
 
         self.renderer
             .mark_for_redraw(Redraw::LEVEL | Redraw::SKILL_PANEL);
+
+        audio_event.apply(
+            self.global_state.audio_setting,
+            self.tune,
+            self.audio_engine,
+        );
     }
 
-    fn assign_skill(&mut self) {
+    fn assign_skill(&mut self, audio_event: &mut AudioEvent) {
         if self.state.paused {
             return;
         }
@@ -158,7 +186,8 @@ impl<'texture_creator> SceneLevel<'texture_creator> {
         };
 
         if selection_result == SelectionResult::Success {
-            self.state.remaining_skills[self.state.selected_skill as usize] -= 1
+            self.state.remaining_skills[self.state.selected_skill as usize] -= 1;
+            audio_event.play_fx(EFFECT_ASSIGN_SKILL);
         }
     }
 
@@ -199,7 +228,9 @@ impl<'texture_creator> SceneLevel<'texture_creator> {
     }
 }
 
-impl<'texture_creator> Scene<'texture_creator> for SceneLevel<'texture_creator> {
+impl<'texture_creator, 'audio_engine> Scene<'texture_creator>
+    for SceneLevel<'texture_creator, 'audio_engine>
+{
     fn width(&self) -> u32 {
         SCREEN_WIDTH
     }
@@ -237,6 +268,8 @@ impl<'texture_creator> Scene<'texture_creator> for SceneLevel<'texture_creator> 
     }
 
     fn dispatch_event(&mut self, event: SceneEvent) {
+        let mut audio_event = AudioEvent::new();
+
         if self
             .selection_controller
             .dispatch_event(event, &mut self.state, &mut self.cache)
@@ -272,11 +305,11 @@ impl<'texture_creator> Scene<'texture_creator> for SceneLevel<'texture_creator> 
             SceneEvent::MouseDown(MouseButton::Right, _) => self.right_mouse_down = true,
             SceneEvent::MouseUp(MouseButton::Right, _) => self.right_mouse_down = false,
 
-            SceneEvent::MouseDown(MouseButton::Left, _) => self.assign_skill(),
+            SceneEvent::MouseDown(MouseButton::Left, _) => self.assign_skill(&mut audio_event),
             SceneEvent::KeyDown {
                 keycode: Keycode::Return,
                 ..
-            } => self.assign_skill(),
+            } => self.assign_skill(&mut audio_event),
 
             _ => (),
         };
@@ -290,10 +323,16 @@ impl<'texture_creator> Scene<'texture_creator> for SceneLevel<'texture_creator> 
 
         if self
             .skill_panel_controller
-            .dispatch_event(event, &mut self.state)
+            .dispatch_event(event, &mut self.state, &mut audio_event)
         {
             self.renderer.mark_for_redraw(Redraw::SKILL_PANEL);
         }
+
+        audio_event.apply(
+            self.global_state.audio_setting,
+            self.tune,
+            self.audio_engine,
+        );
     }
 
     fn tick(&mut self, canvas: &mut Canvas<Window>, mut clock_musec: u64) -> Result<()> {
@@ -358,6 +397,11 @@ impl<'texture_creator> Scene<'texture_creator> for SceneLevel<'texture_creator> 
             self.fade_controller.start_fadeout();
         }
 
+        if self.fade_controller.fadeout_started() {
+            self.audio_engine
+                .set_volume(self.fade_controller.opacity())?;
+        }
+
         Ok(())
     }
 
@@ -408,11 +452,26 @@ impl<'texture_creator> Scene<'texture_creator> for SceneLevel<'texture_creator> 
     }
 
     fn finish(self: Box<Self>) -> Option<GameState> {
+        let next_tune_index = if self.is_special_level
+            || self.saved_percent() < self.level_parameters.percent_required()
+        {
+            self.global_state.current_tune_index
+        } else if self.global_state.current_tune_index < TUNE_PROGRESSION.len() - 1 {
+            self.global_state.current_tune_index + 1
+        } else {
+            0
+        };
+
         let new_state = if self.fade_controller.fadeout_done() {
+            if let Err(err) = self.audio_engine.stop() {
+                println!("failed to stop audio: {}", err);
+            }
+
             GameState {
                 global: GameStateGlobal {
                     last_saved_percent: self.saved_percent(),
                     last_time_remaining_seconds: self.state.remaining_time_seconds,
+                    current_tune_index: next_tune_index,
                     ..self.global_state
                 },
                 scene: state::Scene::Debrief(None),

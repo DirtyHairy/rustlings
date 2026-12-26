@@ -1,4 +1,5 @@
 use crate::{
+    scenes::scene_level::audio_event::AudioEvent,
     scenes::scene_level::simulation::{
         MAX_JUMP, MAX_STEP_DOWN, MAX_STEP_UP, test::fixture::TerrainFixtureBuilder,
     },
@@ -21,7 +22,11 @@ fn walker_steps_up_right() {
         let lemming_fixture = LemmingState::fixture(10, 19, Direction::Right, Activity::Walking);
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -50,7 +55,11 @@ fn walker_steps_up_left() {
         let lemming_fixture = LemmingState::fixture(10, 19, Direction::Left, Activity::Walking);
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -79,7 +88,11 @@ fn walker_jumps_right() {
         let lemming_fixture = LemmingState::fixture(10, 19, Direction::Right, Activity::Walking);
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -110,7 +123,11 @@ fn walker_jumps_left() {
         let lemming_fixture = LemmingState::fixture(10, 19, Direction::Left, Activity::Walking);
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -140,7 +157,11 @@ fn walker_should_turn_left() {
     let lemming_fixture = LemmingState::fixture(10, 19, Direction::Right, Activity::Walking);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -165,7 +186,11 @@ fn walker_should_turn_right() {
     let lemming_fixture = LemmingState::fixture(10, 19, Direction::Left, Activity::Walking);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -192,7 +217,11 @@ fn walker_wraps_animation() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -217,7 +246,11 @@ fn walker_steps_down_right() {
         let lemming_fixture = LemmingState::fixture(10, 10, Direction::Right, Activity::Walking);
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -246,7 +279,11 @@ fn walker_steps_down_left() {
         let lemming_fixture = LemmingState::fixture(10, 10, Direction::Left, Activity::Walking);
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -274,7 +311,11 @@ fn walker_starts_falling_right() {
     let lemming_fixture = LemmingState::fixture(10, 10, Direction::Right, Activity::Walking);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -301,7 +342,11 @@ fn walker_starts_falling_left() {
     let lemming_fixture = LemmingState::fixture(10, 10, Direction::Left, Activity::Walking);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -327,7 +372,11 @@ fn walker_turns_at_left_boundary() {
     let lemming_fixture = LemmingState::fixture(1, 10, Direction::Left, Activity::Walking);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -351,7 +400,11 @@ fn walker_turns_at_right_boundary() {
     let lemming_fixture = LemmingState::fixture(18, 10, Direction::Right, Activity::Walking);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -377,7 +430,11 @@ fn walker_hits_ceiling_right() {
         LemmingState::fixture(10, MIN_FOOT_Y, Direction::Right, Activity::Walking);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -403,7 +460,11 @@ fn walker_hits_ceiling_left() {
     let lemming_fixture = LemmingState::fixture(10, MIN_FOOT_Y, Direction::Left, Activity::Walking);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,

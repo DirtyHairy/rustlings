@@ -263,20 +263,22 @@ impl<'texture_creator> Scene<'texture_creator> for SceneDebrief<'texture_creator
     }
 
     fn finish(self: Box<Self>) -> Option<GameState> {
+        let next_global = GameStateGlobal {
+            current_level: if self.level_solved() {
+                self.next_level()
+            } else {
+                self.global_state.current_level
+            },
+            ..self.global_state
+        };
+
         let new_state = match self.state.choice {
             Some(ChoiceDebrief::Continue) if self.fade_controller.fadeout_done() => GameState {
-                global: GameStateGlobal {
-                    current_level: if self.level_solved() {
-                        self.next_level()
-                    } else {
-                        self.global_state.current_level
-                    },
-                    ..self.global_state
-                },
+                global: next_global,
                 scene: Briefing(None),
             },
             Some(ChoiceDebrief::MainScreen) if self.fade_controller.fadeout_done() => GameState {
-                global: self.global_state,
+                global: next_global,
                 scene: state::Scene::MainScreen(None),
             },
             _ => GameState {

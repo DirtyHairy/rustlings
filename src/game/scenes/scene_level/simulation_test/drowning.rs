@@ -1,4 +1,5 @@
 use crate::{
+    scenes::scene_level::audio_event::AudioEvent,
     scenes::scene_level::simulation::{
         DROWNER_MIN_WALL_DISTANCE, LemmingVerdict, test::fixture::TerrainFixtureBuilder,
     },
@@ -14,7 +15,11 @@ fn drowner_moves_in_water_right() {
     let lemming_fixture = LemmingState::fixture(10, 10, Direction::Right, Activity::Drowning);
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Continue);
     assert_eq!(
@@ -36,7 +41,11 @@ fn drowner_moves_in_water_left() {
     let lemming_fixture = LemmingState::fixture(10, 10, Direction::Left, Activity::Drowning);
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Continue);
     assert_eq!(
@@ -60,7 +69,11 @@ fn drowner_stops_at_wall() {
     let lemming_fixture = LemmingState::fixture(10, 10, Direction::Right, Activity::Drowning);
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Continue);
     assert_eq!(
@@ -83,7 +96,11 @@ fn drowner_advances_towards_wall() {
     let lemming_fixture = LemmingState::fixture(10, 10, Direction::Right, Activity::Drowning);
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Continue);
     assert_eq!(
@@ -108,7 +125,11 @@ fn drowner_removed_after_animation() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Death);
 }

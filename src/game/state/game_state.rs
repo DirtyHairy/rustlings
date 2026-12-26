@@ -17,7 +17,7 @@ pub enum Scene {
 #[derive(Clone, Default, PartialEq, EnumCount, FromRepr, Copy)]
 pub enum AudioSetting {
     #[default]
-    Music,
+    All,
     None,
     Fx,
 }
@@ -35,6 +35,7 @@ pub struct GameStateGlobal {
     pub last_time_remaining_seconds: u32,
     pub code_salt: u8,
 
+    pub current_tune_index: usize,
     pub audio_setting: AudioSetting,
 }
 

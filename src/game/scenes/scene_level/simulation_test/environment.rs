@@ -1,6 +1,7 @@
 use rustlings::game_data::LEVEL_HEIGHT;
 
 use crate::{
+    scenes::scene_level::audio_event::AudioEvent,
     scenes::scene_level::simulation::{
         FALL_DISTANCE_PER_FRAME, LemmingVerdict, test::fixture::TerrainFixtureBuilder,
     },
@@ -22,7 +23,11 @@ fn disintegrate_transitions_to_frying() {
     let lemming_fixture = LemmingState::fixture(10, 10, Direction::Right, Activity::Walking);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -48,7 +53,11 @@ fn drown_transitions_to_drowning() {
     let lemming_fixture = LemmingState::fixture(10, 10, Direction::Right, Activity::Walking);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -78,7 +87,11 @@ fn trap_triggers_and_removes_lemming() {
     let lemming_fixture = LemmingState::fixture(10, 10, Direction::Right, Activity::Walking);
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Death);
     assert!(objects_fixture[0].triggered);
@@ -103,7 +116,11 @@ fn trap_does_not_retrigger() {
     let lemming_fixture = LemmingState::fixture(10, 10, Direction::Right, Activity::Walking);
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Continue);
 }
@@ -120,7 +137,11 @@ fn exit_transitions_walker_to_exiting() {
     let lemming_fixture = LemmingState::fixture(10, 10, Direction::Right, Activity::Walking);
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Continue);
     assert_eq!(
@@ -151,7 +172,11 @@ fn exit_does_not_trigger_during_fall() {
     );
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Continue);
     assert!(matches!(lemming.activity, Activity::Falling(_)));
@@ -168,7 +193,11 @@ fn exiting_advances_animation() {
     let lemming_fixture = LemmingState::fixture(10, 10, Direction::Right, Activity::Exiting);
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Continue);
     assert_eq!(
@@ -192,7 +221,11 @@ fn exiting_completes_with_exit_verdict() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Exit);
 }
@@ -215,7 +248,11 @@ fn lemming_removed_at_bottom() {
     );
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Death);
 }

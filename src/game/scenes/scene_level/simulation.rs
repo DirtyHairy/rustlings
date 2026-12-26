@@ -1,14 +1,20 @@
 use std::rc::Rc;
 
 use anyhow::Result;
-use rustlings::game_data::{
-    Bitmap, GameData, LEVEL_HEIGHT, Level, NUM_PARTICLE_SETS, Skill, Sprite,
-    file::{ground::InteractionType, main::MaskSprite},
+use rustlings::{
+    audio::{EFFECT_ENTER_EXIT, EFFECT_LETS_GO, EFFECT_OPEN_ENTRANCES},
+    game_data::{
+        Bitmap, GameData, LEVEL_HEIGHT, Level, NUM_PARTICLE_SETS, Skill, Sprite,
+        file::{ground::InteractionType, main::MaskSprite},
+    },
 };
 
 use crate::{
     geometry::Rect,
-    scenes::common::{BRICK_COLOR, BRICK_LINE_WIDTH, DIG_LINE_WIDTH, TerrainDiff, TerrainDiffKind},
+    scenes::{
+        common::{BRICK_COLOR, BRICK_LINE_WIDTH, DIG_LINE_WIDTH, TerrainDiff, TerrainDiffKind},
+        scene_level::audio_event::AudioEvent,
+    },
     state::{
         Activity, ActivityStateBuilding, ActivityStateDigging, ActivityStateFalling, BlockField,
         Direction, LemmingAnimation, LemmingHealth, LemmingState, ObjectState, SceneStateLevel,
@@ -58,8 +64,11 @@ enum LemmingVerdict {
 
 const TERRAIN_DIFF_CAPACITY: usize = 99;
 
+const TICK_FX_LETS_GO: u64 = 16;
+const TICK_FX_OPEN_ENTRANCES: u64 = 35;
 const TICK_OPEN_ENTRANCES: u64 = 36;
 const TICK_START_SPAWN: u64 = 46;
+const TICK_START_TUNE: u64 = 56;
 
 const SPAWN_COUNTDOWN_DEFAULT: u32 = 10;
 const SPAWN_X: u32 = 24;
@@ -145,15 +154,18 @@ impl Simulation {
         }
     }
 
-    pub fn tick(&mut self, state: &mut SceneStateLevel) {
+    pub fn tick(&mut self, state: &mut SceneStateLevel, audio_event: &mut AudioEvent) {
         let current_tick = state.tick;
         state.tick += 1;
 
         match current_tick {
+            TICK_FX_LETS_GO => audio_event.play_fx(EFFECT_LETS_GO),
+            TICK_FX_OPEN_ENTRANCES => audio_event.play_fx(EFFECT_OPEN_ENTRANCES),
             TICK_OPEN_ENTRANCES => {
                 self.open_entrances(state);
             }
             TICK_START_SPAWN => state.spawn_countdown = Some(SPAWN_COUNTDOWN_DEFAULT),
+            TICK_START_TUNE => audio_event.start_tune(),
             _ => (),
         }
 
@@ -162,7 +174,7 @@ impl Simulation {
         }
 
         self.tick_armageddon(state);
-        self.tick_lemmings(state);
+        self.tick_lemmings(state, audio_event);
         self.tick_objects(state);
     }
 
@@ -226,7 +238,7 @@ impl Simulation {
         }
     }
 
-    fn tick_lemmings(&mut self, state: &mut SceneStateLevel) {
+    fn tick_lemmings(&mut self, state: &mut SceneStateLevel, audio_event: &mut AudioEvent) {
         let mut terrain = Terrain::new(
             &mut state.terrain,
             &mut state.terrain_map,
@@ -236,7 +248,7 @@ impl Simulation {
         let mut lemmings_rescued: u32 = 0;
 
         state.lemmings.retain_mut(|lemming| {
-            let verdict = lemming.tick(&mut terrain, &mut state.object_state);
+            let verdict = lemming.tick(&mut terrain, &mut state.object_state, audio_event);
 
             if verdict == LemmingVerdict::Exit {
                 lemmings_rescued += 1;
@@ -301,7 +313,12 @@ impl Simulation {
 }
 
 impl LemmingState {
-    fn tick(&mut self, terrain: &mut Terrain, objects: &mut [ObjectState]) -> LemmingVerdict {
+    fn tick(
+        &mut self,
+        terrain: &mut Terrain,
+        objects: &mut [ObjectState],
+        audio_event: &mut AudioEvent,
+    ) -> LemmingVerdict {
         self.ignore_blocker = false;
 
         let countdown_tripped = self.tick_countdown();
@@ -339,7 +356,7 @@ impl LemmingState {
         if let Some(animation) = self.animation
             && verdict != LemmingVerdict::Death
             && (self.y >= (LEVEL_HEIGHT + animation.foot().1) as i32
-                || !self.process_environment(terrain, objects))
+                || !self.process_environment(terrain, objects, audio_event))
         {
             verdict = LemmingVerdict::Death;
         }
@@ -420,7 +437,12 @@ impl LemmingState {
         SelectionResult::Success
     }
 
-    fn process_environment(&mut self, terrain: &Terrain, objects: &mut [ObjectState]) -> bool {
+    fn process_environment(
+        &mut self,
+        terrain: &Terrain,
+        objects: &mut [ObjectState],
+        audio_event: &mut AudioEvent,
+    ) -> bool {
         let Some(terrain) = terrain.terrain_at(self.x, self.y) else {
             return true;
         };
@@ -444,7 +466,8 @@ impl LemmingState {
             self.transition_to(Activity::Drowning);
         }
 
-        if terrain.exit() && !matches!(self.activity, Activity::Falling(_)) {
+        if terrain.exit() && !matches!(self.activity, Activity::Falling(_) | Activity::Exiting) {
+            audio_event.play_fx(EFFECT_ENTER_EXIT);
             self.transition_to(Activity::Exiting);
         }
 

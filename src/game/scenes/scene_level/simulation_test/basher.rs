@@ -1,6 +1,7 @@
 use rustlings::game_data::file::main::MaskSprite;
 
 use crate::{
+    scenes::scene_level::audio_event::AudioEvent,
     scenes::{
         common::{TerrainDiff, TerrainDiffKind},
         scene_level::simulation::{MAX_BASH_DOWN, test::fixture::TerrainFixtureBuilder},
@@ -29,7 +30,11 @@ fn basher_does_nothing_on_plain_frames() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -57,7 +62,11 @@ fn basher_bashes_on_bash_frames() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -95,7 +104,11 @@ fn basher_mask_orientation_depends_on_direction() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     let (foot_x, foot_y) = LemmingAnimation::Bashing.foot();
 
@@ -123,7 +136,11 @@ fn basher_converts_to_walker_without_block_on_frame_4() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -151,7 +168,11 @@ fn basher_does_not_convert_to_walker_without_block_on_frame_20() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -178,7 +199,11 @@ fn basher_moves_on_move_frames() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -211,7 +236,11 @@ fn basher_steps_down_up_to_2_pixels() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -239,7 +268,11 @@ fn basher_falls_after_more_than_2_pixels() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -269,7 +302,11 @@ fn basher_turns_around_and_walks_at_steel() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -300,7 +337,11 @@ fn right_facing_basher_turns_around_and_walks_at_one_way_left() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -331,7 +372,11 @@ fn right_facing_basher_does_not_turn_around_and_walk_at_one_way_right() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -359,7 +404,11 @@ fn left_facing_basher_turns_around_and_walks_at_one_way_right() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -390,7 +439,11 @@ fn left_facing_basher_does_not_turn_around_and_walk_at_one_way_left() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,

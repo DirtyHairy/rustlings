@@ -1,6 +1,7 @@
 use rustlings::game_data::file::main::MaskSprite;
 
 use crate::{
+    scenes::scene_level::audio_event::AudioEvent,
     scenes::{
         common::{TerrainDiff, TerrainDiffKind},
         scene_level::simulation::test::fixture::TerrainFixtureBuilder,
@@ -23,7 +24,11 @@ fn miner_facing_right_mines_right_at_frames_0_1() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         let (foot_x, foot_y) = LemmingAnimation::Mining.foot();
 
@@ -63,7 +68,11 @@ fn miner_facing_left_mines_left_at_frames_0_1() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         let (foot_x, foot_y) = LemmingAnimation::Mining.foot();
 
@@ -104,7 +113,11 @@ fn miner_walks_two_steps_in_frames_2_and_14() {
             };
             let mut lemming = lemming_fixture.clone();
 
-            lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+            lemming.tick(
+                &mut terrain_fixture,
+                &mut objects_fixture,
+                &mut AudioEvent::new(),
+            );
 
             assert_eq!(
                 lemming,
@@ -133,7 +146,11 @@ fn miner_descends_in_frame_2() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -162,7 +179,11 @@ fn miner_turns_and_walks_on_right_boundary_in_frame_2_and_14() {
             };
             let mut lemming = lemming_fixture.clone();
 
-            lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+            lemming.tick(
+                &mut terrain_fixture,
+                &mut objects_fixture,
+                &mut AudioEvent::new(),
+            );
 
             assert_eq!(
                 lemming,
@@ -196,7 +217,11 @@ fn miner_turns_and_walks_on_left_boundary_in_frame_2_and_14() {
             };
             let mut lemming = lemming_fixture.clone();
 
-            lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+            lemming.tick(
+                &mut terrain_fixture,
+                &mut objects_fixture,
+                &mut AudioEvent::new(),
+            );
 
             assert_eq!(
                 lemming,
@@ -228,7 +253,11 @@ fn miner_falls_in_frame_2_without_support() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -257,7 +286,11 @@ fn miner_falls_in_frame_14_without_support() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -290,7 +323,11 @@ fn miner_turns_and_walks_over_steel_in_frame_2_and_14() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -325,7 +362,11 @@ fn miner_right_turns_and_walks_over_one_way_right_2_and_14() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -360,7 +401,11 @@ fn miner_right_turns_and_walks_over_one_way_left_2_and_14() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -395,7 +440,11 @@ fn miner_left_turns_and_walks_over_one_way_right_2_and_14() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -430,7 +479,11 @@ fn miner_right_left_does_not_turn_and_walks_over_one_way_left_2_and_14() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,
@@ -458,7 +511,11 @@ fn miner_descends_at_frame_23() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -485,7 +542,11 @@ fn nothing_happens_in_all_other_frames() {
         };
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         assert_eq!(
             lemming,

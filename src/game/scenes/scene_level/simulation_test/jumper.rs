@@ -1,4 +1,5 @@
 use crate::{
+    scenes::scene_level::audio_event::AudioEvent,
     scenes::scene_level::simulation::{JUMP_DISTANCE, test::fixture::TerrainFixtureBuilder},
     state::{Activity, Direction, LemmingAnimation, LemmingState, ObjectsState, TerrainProps},
 };
@@ -17,7 +18,11 @@ fn jumper_continues() {
     let lemming_fixture = LemmingState::fixture(10, 15, Direction::Right, Activity::Jumping);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -39,7 +44,11 @@ fn jumper_continues_exact() {
     let lemming_fixture = LemmingState::fixture(10, 15, Direction::Right, Activity::Jumping);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -61,7 +70,11 @@ fn jumper_clears_obstacle() {
     let lemming_fixture = LemmingState::fixture(10, 15, Direction::Right, Activity::Jumping);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -86,7 +99,11 @@ fn jumper_clears_obstacle_exact() {
     let lemming_fixture = LemmingState::fixture(10, 15, Direction::Right, Activity::Jumping);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -111,7 +128,11 @@ fn jumper_hits_ceiling() {
         LemmingState::fixture(10, MIN_FOOT_Y + 1, Direction::Right, Activity::Jumping);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -138,7 +159,11 @@ fn jumper_touches_ceiling() {
         LemmingState::fixture(10, MIN_FOOT_Y + 1, Direction::Right, Activity::Jumping);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,

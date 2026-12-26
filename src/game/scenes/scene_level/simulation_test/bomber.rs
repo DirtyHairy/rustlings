@@ -1,6 +1,7 @@
 use rustlings::game_data::{NUM_PARTICLE_SETS, file::main::MaskSprite};
 
 use crate::{
+    scenes::scene_level::audio_event::AudioEvent,
     scenes::{
         common::{TerrainDiff, TerrainDiffKind},
         scene_level::simulation::{LemmingVerdict, test::fixture::TerrainFixtureBuilder},
@@ -27,7 +28,11 @@ fn contdown_decrements_each_tick() {
 
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -55,7 +60,11 @@ fn walker_transitions_to_ohno_after_countdown() {
 
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -89,7 +98,11 @@ fn faller_transitions_to_explosion_after_countdown() {
 
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -123,7 +136,11 @@ fn floater_transitions_to_explosion_after_countdown() {
 
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -152,7 +169,11 @@ fn fryer_transitions_to_explosion_after_countdown() {
 
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -183,7 +204,11 @@ fn exploding_starts_particle_shower_after_first_framse() {
 
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -213,7 +238,11 @@ fn exploding_schedules_terrain_explosion_after_first_framse() {
 
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         terrain_fixture.sorted_diff(),
@@ -244,7 +273,11 @@ fn exploding_lemming_stays_alive_while_particle_shower_continues() {
     let mut lemming = lemming_fixture.clone();
 
     assert_eq!(
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture),
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new()
+        ),
         LemmingVerdict::Continue,
     );
 
@@ -276,7 +309,11 @@ fn exploding_lemming_dies_when_particle_shower_stop() {
     let mut lemming = lemming_fixture.clone();
 
     assert_eq!(
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture),
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new()
+        ),
         LemmingVerdict::Death,
     );
 }
@@ -295,7 +332,11 @@ fn ohnoer_falls() {
 
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,

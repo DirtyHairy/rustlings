@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use anyhow::Result;
-use rustlings::game_data::GameData;
+use rustlings::{audio::AudioEngine, game_data::GameData};
 use sdl3::{
     render::{Canvas, TextureCreator},
     video::Window,
@@ -17,19 +17,21 @@ use crate::{
     timing::RenderConfiguration,
 };
 
-pub fn create_scene<'texture_creator, T>(
+pub fn create_scene<'a, T>(
     game_data: Rc<GameData>,
     game_state: GameState,
     render_configuration: &RenderConfiguration,
+    audio_engine: &'a mut AudioEngine,
     canvas: &mut Canvas<Window>,
-    texture_creator: &'texture_creator TextureCreator<T>,
-) -> Result<Box<dyn Scene<'texture_creator> + 'texture_creator>> {
+    texture_creator: &'a TextureCreator<T>,
+) -> Result<Box<dyn Scene<'a> + 'a>> {
     match game_state.scene {
         state::Scene::Level(state) => Ok(Box::new(SceneLevel::new(
             game_data,
             game_state.global,
             state,
             render_configuration,
+            audio_engine,
             texture_creator,
         )?)),
         state::Scene::Briefing(state) => Ok(Box::new(SceneBriefing::new(

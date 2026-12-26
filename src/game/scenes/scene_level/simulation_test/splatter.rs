@@ -1,4 +1,5 @@
 use crate::{
+    scenes::scene_level::audio_event::AudioEvent,
     scenes::scene_level::simulation::{LemmingVerdict, test::fixture::TerrainFixtureBuilder},
     state::{Activity, Direction, LemmingAnimation, LemmingState, ObjectsState},
 };
@@ -12,7 +13,11 @@ fn splatting_advances_animation() {
     let lemming_fixture = LemmingState::fixture(10, 10, Direction::Right, Activity::Splatting);
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Continue);
     assert_eq!(
@@ -36,7 +41,11 @@ fn splatting_removes_lemming() {
     };
     let mut lemming = lemming_fixture.clone();
 
-    let verdict = lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    let verdict = lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(verdict, LemmingVerdict::Death);
 }

@@ -1,6 +1,7 @@
 use rustlings::game_data::Skill::{self, Blocker};
 
 use crate::{
+    scenes::scene_level::audio_event::AudioEvent,
     scenes::scene_level::simulation::{
         LemmingVerdict, SelectionResult, test::fixture::TerrainFixtureBuilder,
     },
@@ -52,7 +53,7 @@ fn block_field_left_turns_walker_right() {
     };
     let mut lemming = fixture.clone();
 
-    let result = lemming.tick(&mut terrain, &mut objects);
+    let result = lemming.tick(&mut terrain, &mut objects, &mut AudioEvent::new());
 
     assert_eq!(result, LemmingVerdict::Continue);
     assert_eq!(
@@ -85,7 +86,7 @@ fn block_field_left_does_not_turn_walker_left() {
     };
     let mut lemming = fixture.clone();
 
-    let result = lemming.tick(&mut terrain, &mut objects);
+    let result = lemming.tick(&mut terrain, &mut objects, &mut AudioEvent::new());
 
     assert_eq!(result, LemmingVerdict::Continue);
     assert_eq!(
@@ -117,7 +118,7 @@ fn block_field_right_turns_walker_left() {
     };
     let mut lemming = fixture.clone();
 
-    let result = lemming.tick(&mut terrain, &mut objects);
+    let result = lemming.tick(&mut terrain, &mut objects, &mut AudioEvent::new());
 
     assert_eq!(result, LemmingVerdict::Continue);
     assert_eq!(
@@ -150,7 +151,7 @@ fn block_field_right_does_not_turn_walker_right() {
     };
     let mut lemming = fixture.clone();
 
-    let result = lemming.tick(&mut terrain, &mut objects);
+    let result = lemming.tick(&mut terrain, &mut objects, &mut AudioEvent::new());
 
     assert_eq!(result, LemmingVerdict::Continue);
     assert_eq!(
@@ -180,7 +181,7 @@ fn blocker_without_ground_turns_into_walker() {
     let assign_result = lemming.assign_skill(&mut terrain, Skill::Blocker);
     assert_eq!(assign_result, SelectionResult::Success);
 
-    let tick_result = lemming.tick(&mut terrain, &mut objects);
+    let tick_result = lemming.tick(&mut terrain, &mut objects, &mut AudioEvent::new());
 
     assert_eq!(tick_result, LemmingVerdict::Continue);
     assert_eq!(

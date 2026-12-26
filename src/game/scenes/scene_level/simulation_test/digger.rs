@@ -1,4 +1,5 @@
 use crate::{
+    scenes::scene_level::audio_event::AudioEvent,
     scenes::{
         common::{TerrainDiff, TerrainDiffKind},
         scene_level::simulation::{
@@ -24,7 +25,11 @@ fn digger_digs_three_lines_and_moves_down_on_first_frame() {
             .with_frame(15);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -77,7 +82,11 @@ fn digger_digs_and_moves_down_on_frames_15_and_7() {
         .with_frame(frame);
         let mut lemming = lemming_fixture.clone();
 
-        lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+        lemming.tick(
+            &mut terrain_fixture,
+            &mut objects_fixture,
+            &mut AudioEvent::new(),
+        );
 
         match frame {
             7 | 15 => {
@@ -131,7 +140,11 @@ fn digger_transitions_to_faller_if_it_cannot_dig() {
     .with_frame(15);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -163,7 +176,11 @@ fn digger_transitions_to_walker_if_it_hits_steel() {
     .with_frame(15);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
@@ -192,7 +209,11 @@ fn digger_does_not_transition_to_faller_if_it_does_not_attempt_to_dig() {
     .with_frame(0);
     let mut lemming = lemming_fixture.clone();
 
-    lemming.tick(&mut terrain_fixture, &mut objects_fixture);
+    lemming.tick(
+        &mut terrain_fixture,
+        &mut objects_fixture,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(
         lemming,
