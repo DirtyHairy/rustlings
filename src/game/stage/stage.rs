@@ -27,6 +27,7 @@ use crate::timing::RenderConfiguration;
 const MAX_TIMESLICE_EXCESS_MUSEC: u64 = 100000;
 const FRAME_SAFE_BOUNDARY_FRACTION: u64 = 10;
 const USE_FRAME_SYNC_THRESHOLD_MUSEC: u64 = 100000;
+const RENDER_CONFIGRATION_CHECK_INTERVAL_MSEC: u64 = 250;
 
 pub enum StopReason {
     Quit,
@@ -111,6 +112,7 @@ impl<'sdl> Stage<'sdl> {
 
         let mut last_tick_musec: u64 = 0;
         let mut aggregation_timeout_musec: Option<u64> = None;
+        let mut last_render_configuration_check = Instant::now();
 
         loop {
             if !self.suspended {
@@ -157,8 +159,16 @@ impl<'sdl> Stage<'sdl> {
                 return Ok(stop_reason);
             }
 
-            if self.render_configuration.is_stale(self.canvas) {
-                return Ok(StopReason::RenderConfigChange);
+            if ts_frame_start
+                .saturating_duration_since(last_render_configuration_check)
+                .as_millis() as u64
+                >= RENDER_CONFIGRATION_CHECK_INTERVAL_MSEC
+            {
+                if self.render_configuration.is_stale(self.canvas) {
+                    return Ok(StopReason::RenderConfigChange);
+                }
+
+                last_render_configuration_check = ts_frame_start;
             }
 
             aggregation_timeout_musec = self.calculate_aggregation_timeout(scene, time_musec);
