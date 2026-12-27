@@ -9,4 +9,7 @@ pub const EFFECT_SELECT_SKILL: u8 = 0x01;
 pub const EFFECT_OPEN_ENTRANCES: u8 = 0x02;
 pub const EFFECT_LETS_GO: u8 = 0x03;
 pub const EFFECT_ASSIGN_SKILL: u8 = 0x04;
+pub const EFFECT_OHNO: u8 = 0x05;
+pub const EFFECT_SPLAT: u8 = 0x08;
+pub const EFFECT_EXPLODE: u8 = 0x0c;
 pub const EFFECT_ENTER_EXIT: u8 = 0x10;

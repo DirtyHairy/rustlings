@@ -2,7 +2,10 @@ use std::rc::Rc;
 
 use anyhow::Result;
 use rustlings::{
-    audio::{EFFECT_ENTER_EXIT, EFFECT_LETS_GO, EFFECT_OPEN_ENTRANCES},
+    audio::{
+        EFFECT_ENTER_EXIT, EFFECT_EXPLODE, EFFECT_LETS_GO, EFFECT_OHNO, EFFECT_OPEN_ENTRANCES,
+        EFFECT_SPLAT,
+    },
     game_data::{
         Bitmap, GameData, LEVEL_HEIGHT, Level, NUM_PARTICLE_SETS, Skill, Sprite,
         file::{ground::InteractionType, main::MaskSprite},
@@ -321,12 +324,12 @@ impl LemmingState {
     ) -> LemmingVerdict {
         self.ignore_blocker = false;
 
-        let countdown_tripped = self.tick_countdown();
+        let countdown_tripped = self.tick_countdown(audio_event);
 
         let mut verdict = if !countdown_tripped {
             match self.health {
                 LemmingHealth::Healthy => match &self.activity {
-                    Activity::Falling(_) => self.tick_faller(terrain),
+                    Activity::Falling(_) => self.tick_faller(terrain, audio_event),
                     Activity::Walking => self.tick_walker(terrain),
                     Activity::Climbing => self.tick_climber(terrain),
                     Activity::Hoisting => self.tick_hoister(),
@@ -342,7 +345,7 @@ impl LemmingState {
                     Activity::Floating(_) => self.tick_floater(terrain),
                     Activity::Exiting => self.tick_exiting(),
                 },
-                LemmingHealth::OhNo => self.tick_ohno(terrain),
+                LemmingHealth::OhNo => self.tick_ohno(terrain, audio_event),
                 LemmingHealth::Exploding => self.tick_exploding(terrain),
             }
         } else {
@@ -368,7 +371,7 @@ impl LemmingState {
         verdict
     }
 
-    fn tick_countdown(&mut self) -> bool {
+    fn tick_countdown(&mut self, audio_event: &mut AudioEvent) -> bool {
         let Some(countdown) = &mut self.countdown else {
             return false;
         };
@@ -379,24 +382,33 @@ impl LemmingState {
         } else {
             self.countdown = None;
 
-            self.set_health(match self.activity {
-                Activity::Falling(_)
-                | Activity::Floating(_)
-                | Activity::Drowning
-                | Activity::Frying => LemmingHealth::Exploding,
-                _ => LemmingHealth::OhNo,
-            });
+            self.set_health(
+                match self.activity {
+                    Activity::Falling(_)
+                    | Activity::Floating(_)
+                    | Activity::Drowning
+                    | Activity::Frying => LemmingHealth::Exploding,
+                    _ => LemmingHealth::OhNo,
+                },
+                audio_event,
+            );
 
             true
         }
     }
 
-    fn set_health(&mut self, health: LemmingHealth) {
+    fn set_health(&mut self, health: LemmingHealth, audio_event: &mut AudioEvent) {
+        if health == self.health {
+            return;
+        }
+
         match health {
             LemmingHealth::Exploding => {
+                audio_event.play_fx(EFFECT_EXPLODE);
                 self.animation = Some(LemmingAnimation::Explosion);
             }
             LemmingHealth::OhNo => {
+                audio_event.play_fx(EFFECT_OHNO);
                 self.animation = Some(LemmingAnimation::OhNo);
             }
             _ => (),
@@ -492,7 +504,7 @@ impl LemmingState {
         self.activity = activity;
     }
 
-    fn tick_faller(&mut self, terrain: &Terrain) -> LemmingVerdict {
+    fn tick_faller(&mut self, terrain: &Terrain, audio_event: &mut AudioEvent) -> LemmingVerdict {
         self.frame = (self.frame + 1) % self.animation_frame_count();
 
         let mut transition_to: Option<Activity> = None;
@@ -519,6 +531,10 @@ impl LemmingState {
         }
 
         if let Some(activity) = transition_to {
+            if activity == Activity::Splatting {
+                audio_event.play_fx(EFFECT_SPLAT);
+            }
+
             self.transition_to(activity);
         }
 
@@ -930,9 +946,9 @@ impl LemmingState {
         }
     }
 
-    fn tick_ohno(&mut self, terrain: &mut Terrain) -> LemmingVerdict {
+    fn tick_ohno(&mut self, terrain: &mut Terrain, audio_event: &mut AudioEvent) -> LemmingVerdict {
         if self.frame == self.animation_frame_count() - 1 {
-            self.set_health(LemmingHealth::Exploding);
+            self.set_health(LemmingHealth::Exploding, audio_event);
 
             if self.activity == Activity::Blocking {
                 terrain.clear_block_field(self.x, self.y);
