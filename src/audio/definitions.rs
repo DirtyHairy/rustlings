@@ -12,4 +12,7 @@ pub const EFFECT_ASSIGN_SKILL: u8 = 0x04;
 pub const EFFECT_OHNO: u8 = 0x05;
 pub const EFFECT_SPLAT: u8 = 0x08;
 pub const EFFECT_EXPLODE: u8 = 0x0c;
+pub const EFFECT_FRY: u8 = 0x0d;
+pub const EFFECT_STEEL: u8 = 0x0a;
 pub const EFFECT_ENTER_EXIT: u8 = 0x10;
+pub const EFFECT_BUILDER_WARNING: u8 = 0x12;

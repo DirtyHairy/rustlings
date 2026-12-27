@@ -552,7 +552,7 @@ fn assign_basher_does_not_transition_to_bashing_in_front_of_steel() {
 
     let result = lemming.assign_skill(&mut terrain, Skill::Basher);
 
-    assert_eq!(result, SelectionResult::Abort);
+    assert_eq!(result, SelectionResult::Steel);
     assert_eq!(lemming, fixture);
 }
 
@@ -686,12 +686,12 @@ fn assign_miner_does_not_transition_to_mining_in_front_of_steel() {
 
     let result = lemming.assign_skill(&mut terrain, Skill::Miner);
 
-    assert_eq!(result, SelectionResult::Abort);
+    assert_eq!(result, SelectionResult::Steel);
     assert_eq!(lemming, fixture);
 }
 
 #[test]
-fn assign_miner_does_not_transition_to_mining_abofe_steel() {
+fn assign_miner_does_not_transition_to_mining_above_steel() {
     let mut terrain = TerrainFixtureBuilder::new(20, 20)
         .with(5, 10, TerrainProps::new().with_steel(true))
         .build();

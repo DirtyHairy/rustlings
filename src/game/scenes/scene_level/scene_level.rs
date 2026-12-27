@@ -2,7 +2,7 @@ use std::{collections::VecDeque, rc::Rc};
 
 use anyhow::Result;
 use rustlings::{
-    audio::{AudioEngine, EFFECT_ASSIGN_SKILL, TUNE_PROGRESSION, TUNE_SPECIAL},
+    audio::{AudioEngine, EFFECT_ASSIGN_SKILL, EFFECT_STEEL, TUNE_PROGRESSION, TUNE_SPECIAL},
     game_data::{
         Bitmap, ENGINE_TICKS_PER_SECOND, ENGINE_TICKS_PER_SECOND_REALTIME, GameData, LEVEL_HEIGHT,
         LEVEL_WIDTH, Level, LevelParameters, SCREEN_HEIGHT, SCREEN_WIDTH, Skill,
@@ -185,9 +185,13 @@ impl<'texture_creator, 'audio_engine> SceneLevel<'texture_creator, 'audio_engine
             SelectionMode::Secondary => self.try_assign_skill(skill, SelectionMode::Secondary),
         };
 
-        if selection_result == SelectionResult::Success {
-            self.state.remaining_skills[self.state.selected_skill as usize] -= 1;
-            audio_event.play_fx(EFFECT_ASSIGN_SKILL);
+        match selection_result {
+            SelectionResult::Success => {
+                self.state.remaining_skills[self.state.selected_skill as usize] -= 1;
+                audio_event.play_fx(EFFECT_ASSIGN_SKILL);
+            }
+            SelectionResult::Steel => audio_event.play_fx(EFFECT_STEEL),
+            _ => (),
         }
     }
 

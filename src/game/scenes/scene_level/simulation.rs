@@ -3,8 +3,8 @@ use std::rc::Rc;
 use anyhow::Result;
 use rustlings::{
     audio::{
-        EFFECT_ENTER_EXIT, EFFECT_EXPLODE, EFFECT_LETS_GO, EFFECT_OHNO, EFFECT_OPEN_ENTRANCES,
-        EFFECT_SPLAT,
+        EFFECT_BUILDER_WARNING, EFFECT_ENTER_EXIT, EFFECT_EXPLODE, EFFECT_FRY, EFFECT_LETS_GO,
+        EFFECT_OHNO, EFFECT_OPEN_ENTRANCES, EFFECT_SPLAT, EFFECT_STEEL,
     },
     game_data::{
         Bitmap, GameData, LEVEL_HEIGHT, Level, NUM_PARTICLE_SETS, Skill, Sprite,
@@ -55,6 +55,7 @@ pub enum SelectionResult {
     Abort,
     Fallback,
     Success,
+    Steel,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -63,6 +64,13 @@ enum LemmingVerdict {
     Continue,
     Death,
     Exit,
+}
+
+#[derive(PartialEq)]
+enum CanBashDecision {
+    Ok,
+    Steel,
+    OneWay,
 }
 
 const TERRAIN_DIFF_CAPACITY: usize = 99;
@@ -333,11 +341,11 @@ impl LemmingState {
                     Activity::Walking => self.tick_walker(terrain),
                     Activity::Climbing => self.tick_climber(terrain),
                     Activity::Hoisting => self.tick_hoister(),
-                    Activity::Digging(_) => self.tick_digger(terrain),
-                    Activity::Bashing => self.tick_basher(terrain),
-                    Activity::Mining => self.tick_miner(terrain),
+                    Activity::Digging(_) => self.tick_digger(terrain, audio_event),
+                    Activity::Bashing => self.tick_basher(terrain, audio_event),
+                    Activity::Mining => self.tick_miner(terrain, audio_event),
                     Activity::Blocking => self.tick_blocker(terrain),
-                    Activity::Building(_) => self.tick_builder(terrain),
+                    Activity::Building(_) => self.tick_builder(terrain, audio_event),
                     Activity::Shrugging => self.tick_shrugger(),
                     Activity::Splatting | Activity::Frying => self.tick_death(),
                     Activity::Jumping => self.tick_jumper(terrain),
@@ -440,8 +448,9 @@ impl LemmingState {
             return skill_fallback_mode(skill);
         }
 
-        if !self.supports_skill_tier3(skill, terrain) {
-            return SelectionResult::Abort;
+        let selection_decision_tier3 = self.supports_skill_tier3(skill, terrain);
+        if selection_decision_tier3 != SelectionResult::Success {
+            return selection_decision_tier3;
         }
 
         self.assign_skill_unchecked(terrain, skill);
@@ -471,6 +480,10 @@ impl LemmingState {
         }
 
         if terrain.disintegrate() {
+            if !matches!(self.activity, Activity::Frying) {
+                audio_event.play_fx(EFFECT_FRY);
+            }
+
             self.transition_to(Activity::Frying);
         }
 
@@ -642,7 +655,11 @@ impl LemmingState {
         LemmingVerdict::Continue
     }
 
-    fn tick_digger(&mut self, terrain: &mut Terrain) -> LemmingVerdict {
+    fn tick_digger(
+        &mut self,
+        terrain: &mut Terrain,
+        audio_event: &mut AudioEvent,
+    ) -> LemmingVerdict {
         self.frame = (self.frame + 1) % self.animation_frame_count();
 
         let Activity::Digging(state) = &mut self.activity else {
@@ -665,13 +682,18 @@ impl LemmingState {
                 self.transition_to(Activity::Falling(Default::default()));
             } else if terrain.is_steel(self.x, self.y) {
                 self.transition_to(Activity::Walking);
+                audio_event.play_fx(EFFECT_STEEL);
             }
         }
 
         LemmingVerdict::Continue
     }
 
-    fn tick_basher(&mut self, terrain: &mut Terrain) -> LemmingVerdict {
+    fn tick_basher(
+        &mut self,
+        terrain: &mut Terrain,
+        audio_event: &mut AudioEvent,
+    ) -> LemmingVerdict {
         self.frame = (self.frame + 1) % self.animation_frame_count();
         let cycle = self.frame % 16;
 
@@ -709,15 +731,26 @@ impl LemmingState {
                 }
             }
 
-            if matches!(self.activity, Activity::Bashing) && !self.can_bash(terrain) {
-                self.turn_and_walk();
+            if matches!(self.activity, Activity::Bashing) {
+                match self.can_bash(terrain) {
+                    CanBashDecision::Ok => (),
+                    CanBashDecision::Steel => {
+                        audio_event.play_fx(EFFECT_STEEL);
+                        self.turn_and_walk();
+                    }
+                    CanBashDecision::OneWay => self.turn_and_walk(),
+                }
             }
         }
 
         LemmingVerdict::Continue
     }
 
-    fn tick_miner(&mut self, terrain: &mut Terrain) -> LemmingVerdict {
+    fn tick_miner(
+        &mut self,
+        terrain: &mut Terrain,
+        audio_event: &mut AudioEvent,
+    ) -> LemmingVerdict {
         self.frame = (self.frame + 1) % self.animation_frame_count();
 
         match self.frame {
@@ -759,6 +792,7 @@ impl LemmingState {
                         || below.one_way_right()
                         || (below.one_way_left() && self.direction == Direction::Right))
                 {
+                    audio_event.play_fx(EFFECT_STEEL);
                     self.turn_and_walk();
                 }
             }
@@ -819,7 +853,11 @@ impl LemmingState {
         LemmingVerdict::Continue
     }
 
-    fn tick_builder(&mut self, terrain: &mut Terrain) -> LemmingVerdict {
+    fn tick_builder(
+        &mut self,
+        terrain: &mut Terrain,
+        audio_event: &mut AudioEvent,
+    ) -> LemmingVerdict {
         self.frame = (self.frame + 1) % self.animation_frame_count();
 
         let Activity::Building(ActivityStateBuilding { bricks }) = &mut self.activity else {
@@ -831,6 +869,7 @@ impl LemmingState {
                 terrain.lay_brick(self.x, self.y, self.direction);
                 self.ignore_blocker = true;
             }
+            10 if *bricks <= 3 => audio_event.play_fx(EFFECT_BUILDER_WARNING),
             10 if *bricks == 9 => {
                 terrain.lay_brick(self.x, self.y, self.direction);
                 self.ignore_blocker = true;
@@ -994,14 +1033,22 @@ impl LemmingState {
         }
     }
 
-    fn can_bash(&self, terrain: &Terrain) -> bool {
+    fn can_bash(&self, terrain: &Terrain) -> CanBashDecision {
         let probe = terrain
             .terrain_at(self.x + self.direction.delta(8), self.y - 8)
             .unwrap_or_default();
 
-        !(probe.steel()
-            || (probe.one_way_left() && self.direction == Direction::Right)
-            || (probe.one_way_right() && self.direction == Direction::Left))
+        if probe.steel() {
+            return CanBashDecision::Steel;
+        }
+
+        if (probe.one_way_left() && self.direction == Direction::Right)
+            || (probe.one_way_right() && self.direction == Direction::Left)
+        {
+            return CanBashDecision::OneWay;
+        }
+
+        CanBashDecision::Ok
     }
 
     fn assign_skill_unchecked(&mut self, terrain: &mut Terrain, skill: Skill) {
@@ -1049,9 +1096,13 @@ impl LemmingState {
         }
     }
 
-    fn supports_skill_tier3(&self, skill: Skill, terrain: &Terrain) -> bool {
+    fn supports_skill_tier3(&self, skill: Skill, terrain: &Terrain) -> SelectionResult {
         match skill {
-            Skill::Basher => self.can_bash(terrain),
+            Skill::Basher => match self.can_bash(terrain) {
+                CanBashDecision::Ok => SelectionResult::Success,
+                CanBashDecision::Steel => SelectionResult::Steel,
+                CanBashDecision::OneWay => SelectionResult::Abort,
+            },
             Skill::Miner => {
                 let front = terrain
                     .terrain_at(self.x + self.direction.delta(8), self.y - 8)
@@ -1059,12 +1110,18 @@ impl LemmingState {
 
                 let below = terrain.terrain_at(self.x, self.y).unwrap_or_default();
 
-                !(below.steel()
-                    || front.steel()
+                if front.steel() {
+                    SelectionResult::Steel
+                } else if below.steel()
                     || (self.direction == Direction::Left && front.one_way_right())
-                    || (self.direction == Direction::Right && front.one_way_left()))
+                    || (self.direction == Direction::Right && front.one_way_left())
+                {
+                    SelectionResult::Abort
+                } else {
+                    SelectionResult::Success
+                }
             }
-            _ => true,
+            _ => SelectionResult::Success,
         }
     }
 }
