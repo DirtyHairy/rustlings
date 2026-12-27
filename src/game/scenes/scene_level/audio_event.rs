@@ -3,9 +3,19 @@ use rustlings::audio::AudioEngine;
 use crate::state::AudioSetting;
 
 #[derive(Default)]
+enum StartTuneRequest {
+    #[default]
+    None,
+    Start,
+    Restart,
+}
+
+#[derive(Default)]
 pub struct AudioEvent {
-    pub start_tune: bool,
-    pub play_fx: Option<u8>,
+    start_tune: StartTuneRequest,
+    play_fx: Option<u8>,
+
+    tune_playing: bool,
 }
 
 impl AudioEvent {
@@ -13,24 +23,53 @@ impl AudioEvent {
         Default::default()
     }
 
-    pub fn apply(&self, audio_setting: AudioSetting, tune: u8, audio_engine: &mut AudioEngine) {
-        if self.start_tune
-            && matches!(audio_setting, AudioSetting::All)
-            && let Err(err) = audio_engine.start_tune(tune)
-        {
-            println!("failed to start tune: {}", err);
-        }
+    pub fn apply(&mut self, audio_setting: AudioSetting, tune: u8, audio_engine: &mut AudioEngine) {
+        match self.start_tune {
+            StartTuneRequest::Start => {
+                if matches!(audio_setting, AudioSetting::All)
+                    && let Err(err) = audio_engine.start_tune(tune)
+                {
+                    println!("failed to start tune: {}", err);
+                }
 
-        if let Some(fx) = self.play_fx
-            && !matches!(audio_setting, AudioSetting::None)
-            && let Err(err) = audio_engine.start_fx(fx)
-        {
-            println!("failed to play effect: {}", err);
+                self.tune_playing = true;
+                self.start_tune = StartTuneRequest::None;
+            }
+            StartTuneRequest::Restart => {
+                if self.tune_playing && matches!(audio_setting, AudioSetting::All) {
+                    if let Err(err) = audio_engine.stop() {
+                        println!("failed to stop audio: {}", err);
+                    }
+
+                    if let Err(err) = audio_engine.start_tune(tune) {
+                        println!("failed to start tune: {}", err);
+                    }
+                }
+
+                self.start_tune = StartTuneRequest::None;
+            }
+            StartTuneRequest::None => (),
+        };
+
+        if let Some(fx) = self.play_fx {
+            if !matches!(audio_setting, AudioSetting::None)
+                && let Err(err) = audio_engine.start_fx(fx)
+            {
+                println!("failed to play effect: {}", err);
+            }
+
+            self.play_fx = None;
         }
     }
 
     pub fn start_tune(&mut self) {
-        self.start_tune = true;
+        self.start_tune = StartTuneRequest::Start;
+    }
+
+    pub fn restart_tune(&mut self) {
+        if !matches!(self.start_tune, StartTuneRequest::Start) {
+            self.start_tune = StartTuneRequest::Restart;
+        }
     }
 
     pub fn play_fx(&mut self, effect: u8) {

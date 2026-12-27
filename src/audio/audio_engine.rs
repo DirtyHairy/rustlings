@@ -66,6 +66,27 @@ impl AudioCallback<i16> for SoundImageCallback {
     }
 }
 
+macro_rules! unwrap_stream {
+    ($self:ident,  mut $stream:ident) => {
+        let Some($stream) = $self.stream.as_mut() else {
+            return Ok(());
+        };
+    };
+}
+
+macro_rules! unwrap_callback {
+    ($stream:ident, mut $callback:ident) => {
+        let mut $callback = $stream
+            .lock()
+            .ok_or_else(|| anyhow!("failed to lock audio stream"))?;
+    };
+    ($stream:ident,  $callback:ident) => {
+        let $callback = $stream
+            .lock()
+            .ok_or_else(|| anyhow!("failed to lock audio stream"))?;
+    };
+}
+
 impl AudioEngine {
     pub fn initialize(sdl_context: &Sdl, game_data: &GameData) -> Self {
         let fallback = Self {
@@ -113,13 +134,8 @@ impl AudioEngine {
     }
 
     pub fn start_tune(&mut self, tune: u8) -> Result<()> {
-        let Some(stream) = self.stream.as_mut() else {
-            return Ok(());
-        };
-
-        let mut callback = stream
-            .lock()
-            .ok_or_else(|| anyhow!("failed to lock audio stream"))?;
+        unwrap_stream!(self, mut stream);
+        unwrap_callback!(stream, mut callback);
 
         callback.stopped_at = None;
         callback.sound_image.set_tune(tune)?;
@@ -134,13 +150,8 @@ impl AudioEngine {
     }
 
     pub fn start_fx(&mut self, fx: u8) -> Result<()> {
-        let Some(stream) = self.stream.as_mut() else {
-            return Ok(());
-        };
-
-        let mut callback = stream
-            .lock()
-            .ok_or_else(|| anyhow!("failed to lock audio stream"))?;
+        unwrap_stream!(self, mut stream);
+        unwrap_callback!(stream, mut callback);
 
         callback.stopped_at = None;
         callback.sound_image.set_fx(fx)?;
@@ -155,22 +166,15 @@ impl AudioEngine {
     }
 
     pub fn stop(&mut self) -> Result<()> {
-        let Some(stream) = self.stream.as_mut() else {
-            return Ok(());
-        };
-
-        let mut callback = stream
-            .lock()
-            .ok_or_else(|| anyhow!("failed to lock audio stream"))?;
+        unwrap_stream!(self, mut stream);
+        unwrap_callback!(stream, mut callback);
 
         callback.stopped_at = Some(Instant::now());
         callback.sound_image.stop()
     }
 
     pub fn pause(&mut self) -> Result<()> {
-        let Some(stream) = self.stream.as_mut() else {
-            return Ok(());
-        };
+        unwrap_stream!(self, mut stream);
 
         self.paused = true;
         stream.pause()?;
@@ -179,15 +183,11 @@ impl AudioEngine {
     }
 
     pub fn resume(&mut self) -> Result<()> {
-        let Some(stream) = self.stream.as_mut() else {
-            return Ok(());
-        };
+        unwrap_stream!(self, mut stream);
 
         self.paused = false;
 
-        let callback = stream
-            .lock()
-            .ok_or_else(|| anyhow!("failed to lock audio stream"))?;
+        unwrap_callback!(stream, callback);
 
         let stopped = callback.stopped_at.is_some();
         drop(callback);
@@ -200,9 +200,7 @@ impl AudioEngine {
     }
 
     pub fn set_volume(&mut self, volume: u8) -> Result<()> {
-        let Some(stream) = self.stream.as_mut() else {
-            return Ok(());
-        };
+        unwrap_stream!(self, mut stream);
 
         stream.set_gain((volume as f32) / 255.)?;
 

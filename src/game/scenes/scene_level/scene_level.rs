@@ -41,6 +41,7 @@ pub struct SceneLevel<'texture_creator, 'audio_engine> {
     state: Box<SceneStateLevel>,
 
     audio_engine: &'audio_engine mut AudioEngine,
+    audio_event: AudioEvent,
     tune: u8,
 
     renderer: Renderer<'texture_creator>,
@@ -118,6 +119,7 @@ impl<'texture_creator, 'audio_engine> SceneLevel<'texture_creator, 'audio_engine
         } else {
             TUNE_PROGRESSION[global_state.current_tune_index]
         };
+        let audio_event = AudioEvent::new();
         let is_special_level = level.extended_graphics_set > 0;
 
         Ok(SceneLevel {
@@ -125,6 +127,7 @@ impl<'texture_creator, 'audio_engine> SceneLevel<'texture_creator, 'audio_engine
             global_state,
             state: scene_state,
             audio_engine,
+            audio_event,
             tune,
             is_special_level,
             renderer,
@@ -151,8 +154,7 @@ impl<'texture_creator, 'audio_engine> SceneLevel<'texture_creator, 'audio_engine
     }
 
     fn simulation_tick(&mut self) {
-        let mut audio_event = AudioEvent::new();
-        self.simulation.tick(&mut self.state, &mut audio_event);
+        self.simulation.tick(&mut self.state, &mut self.audio_event);
 
         self.cache.clear_selection();
 
@@ -162,14 +164,14 @@ impl<'texture_creator, 'audio_engine> SceneLevel<'texture_creator, 'audio_engine
         self.renderer
             .mark_for_redraw(Redraw::LEVEL | Redraw::SKILL_PANEL);
 
-        audio_event.apply(
+        self.audio_event.apply(
             self.global_state.audio_setting,
             self.tune,
             self.audio_engine,
         );
     }
 
-    fn assign_skill(&mut self, audio_event: &mut AudioEvent) {
+    fn assign_skill(&mut self) {
         if self.state.paused {
             return;
         }
@@ -188,9 +190,9 @@ impl<'texture_creator, 'audio_engine> SceneLevel<'texture_creator, 'audio_engine
         match selection_result {
             SelectionResult::Success => {
                 self.state.remaining_skills[self.state.selected_skill as usize] -= 1;
-                audio_event.play_fx(EFFECT_ASSIGN_SKILL);
+                self.audio_event.play_fx(EFFECT_ASSIGN_SKILL);
             }
-            SelectionResult::Steel => audio_event.play_fx(EFFECT_STEEL),
+            SelectionResult::Steel => self.audio_event.play_fx(EFFECT_STEEL),
             _ => (),
         }
     }
@@ -229,6 +231,22 @@ impl<'texture_creator, 'audio_engine> SceneLevel<'texture_creator, 'audio_engine
         }
 
         ((self.state.lemmings_in * 100) / self.level_parameters.released).min(100) as u8
+    }
+
+    fn next_tune_index(&self) -> usize {
+        if self.global_state.current_tune_index < TUNE_PROGRESSION.len() - 1 {
+            self.global_state.current_tune_index + 1
+        } else {
+            0
+        }
+    }
+
+    fn previous_tune_index(&self) -> usize {
+        if self.global_state.current_tune_index > 0 {
+            self.global_state.current_tune_index - 1
+        } else {
+            TUNE_PROGRESSION.len() - 1
+        }
     }
 }
 
@@ -272,8 +290,6 @@ impl<'texture_creator, 'audio_engine> Scene<'texture_creator>
     }
 
     fn dispatch_event(&mut self, event: SceneEvent) {
-        let mut audio_event = AudioEvent::new();
-
         if self
             .selection_controller
             .dispatch_event(event, &mut self.state, &mut self.cache)
@@ -309,11 +325,30 @@ impl<'texture_creator, 'audio_engine> Scene<'texture_creator>
             SceneEvent::MouseDown(MouseButton::Right, _) => self.right_mouse_down = true,
             SceneEvent::MouseUp(MouseButton::Right, _) => self.right_mouse_down = false,
 
-            SceneEvent::MouseDown(MouseButton::Left, _) => self.assign_skill(&mut audio_event),
+            SceneEvent::MouseDown(MouseButton::Left, _) => self.assign_skill(),
             SceneEvent::KeyDown {
                 keycode: Keycode::Return,
                 ..
-            } => self.assign_skill(&mut audio_event),
+            } => self.assign_skill(),
+
+            SceneEvent::KeyDown {
+                keycode: Keycode::N,
+                ..
+            } if !self.is_special_level => {
+                self.global_state.current_tune_index = self.previous_tune_index();
+                self.tune = TUNE_PROGRESSION[self.global_state.current_tune_index];
+
+                self.audio_event.restart_tune();
+            }
+            SceneEvent::KeyDown {
+                keycode: Keycode::M,
+                ..
+            } if !self.is_special_level => {
+                self.global_state.current_tune_index = self.next_tune_index();
+                self.tune = TUNE_PROGRESSION[self.global_state.current_tune_index];
+
+                self.audio_event.restart_tune();
+            }
 
             _ => (),
         };
@@ -327,12 +362,12 @@ impl<'texture_creator, 'audio_engine> Scene<'texture_creator>
 
         if self
             .skill_panel_controller
-            .dispatch_event(event, &mut self.state, &mut audio_event)
+            .dispatch_event(event, &mut self.state, &mut self.audio_event)
         {
             self.renderer.mark_for_redraw(Redraw::SKILL_PANEL);
         }
 
-        audio_event.apply(
+        self.audio_event.apply(
             self.global_state.audio_setting,
             self.tune,
             self.audio_engine,
@@ -460,10 +495,8 @@ impl<'texture_creator, 'audio_engine> Scene<'texture_creator>
             || self.saved_percent() < self.level_parameters.percent_required()
         {
             self.global_state.current_tune_index
-        } else if self.global_state.current_tune_index < TUNE_PROGRESSION.len() - 1 {
-            self.global_state.current_tune_index + 1
         } else {
-            0
+            self.next_tune_index()
         };
 
         let new_state = if self.fade_controller.fadeout_done() {
