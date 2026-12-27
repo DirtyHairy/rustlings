@@ -3,8 +3,8 @@ use std::rc::Rc;
 use anyhow::Result;
 use rustlings::{
     audio::{
-        EFFECT_BUILDER_WARNING, EFFECT_ENTER_EXIT, EFFECT_EXPLODE, EFFECT_FRY, EFFECT_LETS_GO,
-        EFFECT_OHNO, EFFECT_OPEN_ENTRANCES, EFFECT_SPLAT, EFFECT_STEEL,
+        EFFECT_BUILDER_WARNING, EFFECT_DOWN, EFFECT_ENTER_EXIT, EFFECT_EXPLODE, EFFECT_FRY,
+        EFFECT_LETS_GO, EFFECT_OHNO, EFFECT_OPEN_ENTRANCES, EFFECT_SPLAT, EFFECT_STEEL,
     },
     game_data::{
         Bitmap, GameData, LEVEL_HEIGHT, Level, NUM_PARTICLE_SETS, Skill, Sprite,
@@ -500,6 +500,10 @@ impl LemmingState {
         }
 
         if terrain.drown() {
+            if !matches!(self.activity, Activity::Drowning) {
+                audio_event.play_fx(EFFECT_DOWN);
+            }
+
             self.transition_to(Activity::Drowning);
         }
 

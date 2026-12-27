@@ -15,4 +15,5 @@ pub const EFFECT_EXPLODE: u8 = 0x0c;
 pub const EFFECT_FRY: u8 = 0x0d;
 pub const EFFECT_STEEL: u8 = 0x0a;
 pub const EFFECT_ENTER_EXIT: u8 = 0x10;
+pub const EFFECT_DOWN: u8 = 0x11;
 pub const EFFECT_BUILDER_WARNING: u8 = 0x12;
