@@ -2,6 +2,7 @@ use rustlings::game_data::{NUM_PARTICLE_SETS, file::main::MaskSprite};
 
 use crate::{
     scenes::scene_level::audio_event::AudioEvent,
+    scenes::scene_level::simulation::Object,
     scenes::{
         common::{TerrainDiff, TerrainDiffKind},
         scene_level::simulation::{LemmingVerdict, test::fixture::TerrainFixtureBuilder},
@@ -19,7 +20,8 @@ fn contdown_decrements_each_tick() {
         .with_row(0, 10, 20, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         countdown: Some(10),
@@ -30,7 +32,8 @@ fn contdown_decrements_each_tick() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -51,7 +54,8 @@ fn walker_transitions_to_ohno_after_countdown() {
         .with_row(0, 10, 20, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         countdown: Some(0),
@@ -62,7 +66,8 @@ fn walker_transitions_to_ohno_after_countdown() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -84,7 +89,8 @@ fn faller_transitions_to_explosion_after_countdown() {
         .with_row(0, 10, 20, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         countdown: Some(0),
@@ -100,7 +106,8 @@ fn faller_transitions_to_explosion_after_countdown() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -122,7 +129,8 @@ fn floater_transitions_to_explosion_after_countdown() {
         .with_row(0, 10, 20, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         countdown: Some(0),
@@ -138,7 +146,8 @@ fn floater_transitions_to_explosion_after_countdown() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -160,7 +169,8 @@ fn fryer_transitions_to_explosion_after_countdown() {
         .with_row(0, 10, 20, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         countdown: Some(0),
@@ -171,7 +181,8 @@ fn fryer_transitions_to_explosion_after_countdown() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -193,7 +204,8 @@ fn exploding_starts_particle_shower_after_first_framse() {
         .with_row(0, 10, 20, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         health: Exploding,
@@ -206,7 +218,8 @@ fn exploding_starts_particle_shower_after_first_framse() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -227,7 +240,8 @@ fn exploding_schedules_terrain_explosion_after_first_framse() {
         .with_row(0, 10, 20, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         health: Exploding,
@@ -240,7 +254,8 @@ fn exploding_schedules_terrain_explosion_after_first_framse() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -260,7 +275,8 @@ fn exploding_lemming_stays_alive_while_particle_shower_continues() {
         .with_row(0, 10, 20, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         health: Exploding,
@@ -275,7 +291,8 @@ fn exploding_lemming_stays_alive_while_particle_shower_continues() {
     assert_eq!(
         lemming.tick(
             &mut terrain_fixture,
-            &mut objects_fixture,
+            &mut object_state_fixture,
+            &objects_fixture,
             &mut AudioEvent::new()
         ),
         LemmingVerdict::Continue,
@@ -296,7 +313,8 @@ fn exploding_lemming_dies_when_particle_shower_stop() {
         .with_row(0, 10, 20, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         health: Exploding,
@@ -311,7 +329,8 @@ fn exploding_lemming_dies_when_particle_shower_stop() {
     assert_eq!(
         lemming.tick(
             &mut terrain_fixture,
-            &mut objects_fixture,
+            &mut object_state_fixture,
+            &objects_fixture,
             &mut AudioEvent::new()
         ),
         LemmingVerdict::Death,
@@ -322,7 +341,8 @@ fn exploding_lemming_dies_when_particle_shower_stop() {
 fn ohnoer_falls() {
     let mut terrain_fixture = TerrainFixtureBuilder::new(20, 20).build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         health: LemmingHealth::OhNo,
@@ -334,7 +354,8 @@ fn ohnoer_falls() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 

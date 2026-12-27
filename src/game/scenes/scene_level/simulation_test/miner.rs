@@ -2,6 +2,7 @@ use rustlings::game_data::file::main::MaskSprite;
 
 use crate::{
     scenes::scene_level::audio_event::AudioEvent,
+    scenes::scene_level::simulation::Object,
     scenes::{
         common::{TerrainDiff, TerrainDiffKind},
         scene_level::simulation::test::fixture::TerrainFixtureBuilder,
@@ -16,7 +17,8 @@ fn miner_facing_right_mines_right_at_frames_0_1() {
             .with_block(0, 10, 20, 5, TerrainProps::new())
             .build();
 
-        let mut objects_fixture: ObjectsState = Vec::new();
+        let objects_fixture: Vec<Object> = Vec::new();
+        let mut object_state_fixture: ObjectsState = Vec::new();
 
         let lemming_fixture = LemmingState {
             frame,
@@ -26,7 +28,8 @@ fn miner_facing_right_mines_right_at_frames_0_1() {
 
         lemming.tick(
             &mut terrain_fixture,
-            &mut objects_fixture,
+            &mut object_state_fixture,
+            &objects_fixture,
             &mut AudioEvent::new(),
         );
 
@@ -60,7 +63,8 @@ fn miner_facing_left_mines_left_at_frames_0_1() {
             .with_block(0, 10, 20, 5, TerrainProps::new())
             .build();
 
-        let mut objects_fixture: ObjectsState = Vec::new();
+        let objects_fixture: Vec<Object> = Vec::new();
+        let mut object_state_fixture: ObjectsState = Vec::new();
 
         let lemming_fixture = LemmingState {
             frame,
@@ -70,7 +74,8 @@ fn miner_facing_left_mines_left_at_frames_0_1() {
 
         lemming.tick(
             &mut terrain_fixture,
-            &mut objects_fixture,
+            &mut object_state_fixture,
+            &objects_fixture,
             &mut AudioEvent::new(),
         );
 
@@ -105,7 +110,8 @@ fn miner_walks_two_steps_in_frames_2_and_14() {
                 .with_block(0, 10, 20, 5, TerrainProps::new())
                 .build();
 
-            let mut objects_fixture: ObjectsState = Vec::new();
+            let objects_fixture: Vec<Object> = Vec::new();
+            let mut object_state_fixture: ObjectsState = Vec::new();
 
             let lemming_fixture = LemmingState {
                 frame,
@@ -115,7 +121,8 @@ fn miner_walks_two_steps_in_frames_2_and_14() {
 
             lemming.tick(
                 &mut terrain_fixture,
-                &mut objects_fixture,
+                &mut object_state_fixture,
+                &objects_fixture,
                 &mut AudioEvent::new(),
             );
 
@@ -138,7 +145,8 @@ fn miner_descends_in_frame_2() {
         .with_block(0, 10, 20, 5, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         frame: 2,
@@ -148,7 +156,8 @@ fn miner_descends_in_frame_2() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -171,7 +180,8 @@ fn miner_turns_and_walks_on_right_boundary_in_frame_2_and_14() {
                 .with_block(0, 10, 20, 5, TerrainProps::new())
                 .build();
 
-            let mut objects_fixture: ObjectsState = Vec::new();
+            let objects_fixture: Vec<Object> = Vec::new();
+            let mut object_state_fixture: ObjectsState = Vec::new();
 
             let lemming_fixture = LemmingState {
                 frame,
@@ -181,7 +191,8 @@ fn miner_turns_and_walks_on_right_boundary_in_frame_2_and_14() {
 
             lemming.tick(
                 &mut terrain_fixture,
-                &mut objects_fixture,
+                &mut object_state_fixture,
+                &objects_fixture,
                 &mut AudioEvent::new(),
             );
 
@@ -209,7 +220,8 @@ fn miner_turns_and_walks_on_left_boundary_in_frame_2_and_14() {
                 .with_block(0, 10, 20, 5, TerrainProps::new())
                 .build();
 
-            let mut objects_fixture: ObjectsState = Vec::new();
+            let objects_fixture: Vec<Object> = Vec::new();
+            let mut object_state_fixture: ObjectsState = Vec::new();
 
             let lemming_fixture = LemmingState {
                 frame,
@@ -219,7 +231,8 @@ fn miner_turns_and_walks_on_left_boundary_in_frame_2_and_14() {
 
             lemming.tick(
                 &mut terrain_fixture,
-                &mut objects_fixture,
+                &mut object_state_fixture,
+                &objects_fixture,
                 &mut AudioEvent::new(),
             );
 
@@ -245,7 +258,8 @@ fn miner_falls_in_frame_2_without_support() {
         .with_block(0, 10, 20, 2, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         frame: 2,
@@ -255,7 +269,8 @@ fn miner_falls_in_frame_2_without_support() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -278,7 +293,8 @@ fn miner_falls_in_frame_14_without_support() {
         .with_row(0, 10, 20, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         frame: 14,
@@ -288,7 +304,8 @@ fn miner_falls_in_frame_14_without_support() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -315,7 +332,8 @@ fn miner_turns_and_walks_over_steel_in_frame_2_and_14() {
             .with(7, y_target, TerrainProps::new().with_steel(true))
             .build();
 
-        let mut objects_fixture: ObjectsState = Vec::new();
+        let objects_fixture: Vec<Object> = Vec::new();
+        let mut object_state_fixture: ObjectsState = Vec::new();
 
         let lemming_fixture = LemmingState {
             frame,
@@ -325,7 +343,8 @@ fn miner_turns_and_walks_over_steel_in_frame_2_and_14() {
 
         lemming.tick(
             &mut terrain_fixture,
-            &mut objects_fixture,
+            &mut object_state_fixture,
+            &objects_fixture,
             &mut AudioEvent::new(),
         );
 
@@ -354,7 +373,8 @@ fn miner_right_turns_and_walks_over_one_way_right_2_and_14() {
             .with(7, y_target, TerrainProps::new().with_one_way_right(true))
             .build();
 
-        let mut objects_fixture: ObjectsState = Vec::new();
+        let objects_fixture: Vec<Object> = Vec::new();
+        let mut object_state_fixture: ObjectsState = Vec::new();
 
         let lemming_fixture = LemmingState {
             frame,
@@ -364,7 +384,8 @@ fn miner_right_turns_and_walks_over_one_way_right_2_and_14() {
 
         lemming.tick(
             &mut terrain_fixture,
-            &mut objects_fixture,
+            &mut object_state_fixture,
+            &objects_fixture,
             &mut AudioEvent::new(),
         );
 
@@ -393,7 +414,8 @@ fn miner_right_turns_and_walks_over_one_way_left_2_and_14() {
             .with(7, y_target, TerrainProps::new().with_one_way_left(true))
             .build();
 
-        let mut objects_fixture: ObjectsState = Vec::new();
+        let objects_fixture: Vec<Object> = Vec::new();
+        let mut object_state_fixture: ObjectsState = Vec::new();
 
         let lemming_fixture = LemmingState {
             frame,
@@ -403,7 +425,8 @@ fn miner_right_turns_and_walks_over_one_way_left_2_and_14() {
 
         lemming.tick(
             &mut terrain_fixture,
-            &mut objects_fixture,
+            &mut object_state_fixture,
+            &objects_fixture,
             &mut AudioEvent::new(),
         );
 
@@ -432,7 +455,8 @@ fn miner_left_turns_and_walks_over_one_way_right_2_and_14() {
             .with(3, y_target, TerrainProps::new().with_one_way_right(true))
             .build();
 
-        let mut objects_fixture: ObjectsState = Vec::new();
+        let objects_fixture: Vec<Object> = Vec::new();
+        let mut object_state_fixture: ObjectsState = Vec::new();
 
         let lemming_fixture = LemmingState {
             frame,
@@ -442,7 +466,8 @@ fn miner_left_turns_and_walks_over_one_way_right_2_and_14() {
 
         lemming.tick(
             &mut terrain_fixture,
-            &mut objects_fixture,
+            &mut object_state_fixture,
+            &objects_fixture,
             &mut AudioEvent::new(),
         );
 
@@ -471,7 +496,8 @@ fn miner_right_left_does_not_turn_and_walks_over_one_way_left_2_and_14() {
             .with(3, y_target, TerrainProps::new().with_one_way_left(true))
             .build();
 
-        let mut objects_fixture: ObjectsState = Vec::new();
+        let objects_fixture: Vec<Object> = Vec::new();
+        let mut object_state_fixture: ObjectsState = Vec::new();
 
         let lemming_fixture = LemmingState {
             frame,
@@ -481,7 +507,8 @@ fn miner_right_left_does_not_turn_and_walks_over_one_way_left_2_and_14() {
 
         lemming.tick(
             &mut terrain_fixture,
-            &mut objects_fixture,
+            &mut object_state_fixture,
+            &objects_fixture,
             &mut AudioEvent::new(),
         );
 
@@ -503,7 +530,8 @@ fn miner_descends_at_frame_23() {
         .with_block(0, 10, 20, 5, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         frame: 23,
@@ -513,7 +541,8 @@ fn miner_descends_at_frame_23() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -534,7 +563,8 @@ fn nothing_happens_in_all_other_frames() {
             .with_block(0, 10, 20, 5, TerrainProps::new())
             .build();
 
-        let mut objects_fixture: ObjectsState = Vec::new();
+        let objects_fixture: Vec<Object> = Vec::new();
+        let mut object_state_fixture: ObjectsState = Vec::new();
 
         let lemming_fixture = LemmingState {
             frame,
@@ -544,7 +574,8 @@ fn nothing_happens_in_all_other_frames() {
 
         lemming.tick(
             &mut terrain_fixture,
-            &mut objects_fixture,
+            &mut object_state_fixture,
+            &objects_fixture,
             &mut AudioEvent::new(),
         );
 

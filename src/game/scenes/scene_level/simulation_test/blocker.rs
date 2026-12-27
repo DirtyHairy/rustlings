@@ -3,7 +3,7 @@ use rustlings::game_data::Skill::{self, Blocker};
 use crate::{
     scenes::scene_level::audio_event::AudioEvent,
     scenes::scene_level::simulation::{
-        LemmingVerdict, SelectionResult, test::fixture::TerrainFixtureBuilder,
+        LemmingVerdict, Object, SelectionResult, test::fixture::TerrainFixtureBuilder,
     },
     state::{Activity, Direction, LemmingAnimation, LemmingState, ObjectsState, TerrainProps},
 };
@@ -41,7 +41,8 @@ fn block_field_left_turns_walker_right() {
         .build();
     terrain.create_block_field(9, 9);
 
-    let mut objects: ObjectsState = Vec::new();
+    let objects: Vec<Object> = Vec::new();
+    let mut object_state: ObjectsState = Vec::new();
 
     let fixture = LemmingState {
         activity: Activity::Walking,
@@ -53,7 +54,12 @@ fn block_field_left_turns_walker_right() {
     };
     let mut lemming = fixture.clone();
 
-    let result = lemming.tick(&mut terrain, &mut objects, &mut AudioEvent::new());
+    let result = lemming.tick(
+        &mut terrain,
+        &mut object_state,
+        &objects,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(result, LemmingVerdict::Continue);
     assert_eq!(
@@ -74,7 +80,8 @@ fn block_field_left_does_not_turn_walker_left() {
         .build();
     terrain.create_block_field(9, 9);
 
-    let mut objects: ObjectsState = Vec::new();
+    let objects: Vec<Object> = Vec::new();
+    let mut object_state: ObjectsState = Vec::new();
 
     let fixture = LemmingState {
         activity: Activity::Walking,
@@ -86,7 +93,12 @@ fn block_field_left_does_not_turn_walker_left() {
     };
     let mut lemming = fixture.clone();
 
-    let result = lemming.tick(&mut terrain, &mut objects, &mut AudioEvent::new());
+    let result = lemming.tick(
+        &mut terrain,
+        &mut object_state,
+        &objects,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(result, LemmingVerdict::Continue);
     assert_eq!(
@@ -106,7 +118,8 @@ fn block_field_right_turns_walker_left() {
         .build();
     terrain.create_block_field(9, 9);
 
-    let mut objects: ObjectsState = Vec::new();
+    let objects: Vec<Object> = Vec::new();
+    let mut object_state: ObjectsState = Vec::new();
 
     let fixture = LemmingState {
         activity: Activity::Walking,
@@ -118,7 +131,12 @@ fn block_field_right_turns_walker_left() {
     };
     let mut lemming = fixture.clone();
 
-    let result = lemming.tick(&mut terrain, &mut objects, &mut AudioEvent::new());
+    let result = lemming.tick(
+        &mut terrain,
+        &mut object_state,
+        &objects,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(result, LemmingVerdict::Continue);
     assert_eq!(
@@ -139,7 +157,8 @@ fn block_field_right_does_not_turn_walker_right() {
         .build();
     terrain.create_block_field(9, 9);
 
-    let mut objects: ObjectsState = Vec::new();
+    let objects: Vec<Object> = Vec::new();
+    let mut object_state: ObjectsState = Vec::new();
 
     let fixture = LemmingState {
         activity: Activity::Walking,
@@ -151,7 +170,12 @@ fn block_field_right_does_not_turn_walker_right() {
     };
     let mut lemming = fixture.clone();
 
-    let result = lemming.tick(&mut terrain, &mut objects, &mut AudioEvent::new());
+    let result = lemming.tick(
+        &mut terrain,
+        &mut object_state,
+        &objects,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(result, LemmingVerdict::Continue);
     assert_eq!(
@@ -167,7 +191,8 @@ fn block_field_right_does_not_turn_walker_right() {
 #[test]
 fn blocker_without_ground_turns_into_walker() {
     let mut terrain = TerrainFixtureBuilder::new(20, 20).build();
-    let mut objects: ObjectsState = Vec::new();
+    let objects: Vec<Object> = Vec::new();
+    let mut object_state: ObjectsState = Vec::new();
 
     let fixture = LemmingState {
         activity: Activity::Walking,
@@ -181,7 +206,12 @@ fn blocker_without_ground_turns_into_walker() {
     let assign_result = lemming.assign_skill(&mut terrain, Skill::Blocker);
     assert_eq!(assign_result, SelectionResult::Success);
 
-    let tick_result = lemming.tick(&mut terrain, &mut objects, &mut AudioEvent::new());
+    let tick_result = lemming.tick(
+        &mut terrain,
+        &mut object_state,
+        &objects,
+        &mut AudioEvent::new(),
+    );
 
     assert_eq!(tick_result, LemmingVerdict::Continue);
     assert_eq!(

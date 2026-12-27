@@ -2,7 +2,7 @@ use crate::{
     scenes::scene_level::audio_event::AudioEvent,
     scenes::scene_level::simulation::{
         FALL_DISTANCE_FLOAT, FALL_DISTANCE_PER_FRAME, FALL_DISTANCE_START_OFFSET, MAX_SAFE_FALL,
-        test::fixture::TerrainFixtureBuilder,
+        Object, test::fixture::TerrainFixtureBuilder,
     },
     state::{
         Activity, ActivityStateFalling, ActivityStateFloating, Direction, LemmingAnimation,
@@ -16,7 +16,8 @@ fn faller_falls() {
         .with(10, 13, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState::fixture(
         10,
@@ -28,7 +29,8 @@ fn faller_falls() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -51,7 +53,8 @@ fn faller_lands_safely() {
         .with(10, 12, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState::fixture(
         10,
@@ -65,7 +68,8 @@ fn faller_lands_safely() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -87,7 +91,8 @@ fn faller_splats() {
         .with(10, 12, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState::fixture(
         10,
@@ -101,7 +106,8 @@ fn faller_splats() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -121,7 +127,8 @@ fn faller_splats() {
 fn faller_with_floater_transitions_to_floating() {
     let mut terrain_fixture = TerrainFixtureBuilder::new(20, 20).build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         floater: true,
@@ -138,7 +145,8 @@ fn faller_with_floater_transitions_to_floating() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -156,7 +164,8 @@ fn faller_with_floater_transitions_to_floating() {
 fn faller_with_floater_below_threshold_keeps_falling() {
     let mut terrain_fixture = TerrainFixtureBuilder::new(20, 20).build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         floater: true,
@@ -173,7 +182,8 @@ fn faller_with_floater_below_threshold_keeps_falling() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -194,7 +204,8 @@ fn faller_with_floater_below_threshold_keeps_falling() {
 fn faller_without_floater_does_not_float() {
     let mut terrain_fixture = TerrainFixtureBuilder::new(20, 20).build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState::fixture(
         10,
@@ -208,7 +219,8 @@ fn faller_without_floater_does_not_float() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -229,7 +241,8 @@ fn faller_without_floater_does_not_float() {
 fn faller_wraps_animation() {
     let mut terrain_fixture = TerrainFixtureBuilder::new(20, 20).build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         frame: LemmingAnimation::Falling.frame_count() - 1,
@@ -244,7 +257,8 @@ fn faller_wraps_animation() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 

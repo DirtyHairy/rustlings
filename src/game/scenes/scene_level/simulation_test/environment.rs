@@ -3,7 +3,7 @@ use rustlings::game_data::LEVEL_HEIGHT;
 use crate::{
     scenes::scene_level::audio_event::AudioEvent,
     scenes::scene_level::simulation::{
-        FALL_DISTANCE_PER_FRAME, LemmingVerdict, test::fixture::TerrainFixtureBuilder,
+        FALL_DISTANCE_PER_FRAME, LemmingVerdict, Object, test::fixture::TerrainFixtureBuilder,
     },
     state::{
         Activity, Direction, LemmingAnimation, LemmingState, ObjectState, ObjectsState,
@@ -18,14 +18,16 @@ fn disintegrate_transitions_to_frying() {
         .with(11, 10, TerrainProps::new().with_disintegrate(true))
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState::fixture(10, 10, Direction::Right, Activity::Walking);
     let mut lemming = lemming_fixture.clone();
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -48,14 +50,16 @@ fn drown_transitions_to_drowning() {
         .with(11, 10, TerrainProps::new().with_drown(true))
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState::fixture(10, 10, Direction::Right, Activity::Walking);
     let mut lemming = lemming_fixture.clone();
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -82,19 +86,21 @@ fn trap_triggers_and_removes_lemming() {
         )
         .build();
 
-    let mut objects_fixture: ObjectsState = vec![Default::default()];
+    let objects_fixture: Vec<Object> = vec![Object::fixture()];
+    let mut object_state_fixture: ObjectsState = vec![Default::default()];
 
     let lemming_fixture = LemmingState::fixture(10, 10, Direction::Right, Activity::Walking);
     let mut lemming = lemming_fixture.clone();
 
     let verdict = lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
     assert_eq!(verdict, LemmingVerdict::Death);
-    assert!(objects_fixture[0].triggered);
+    assert!(object_state_fixture[0].triggered);
 }
 
 #[test]
@@ -108,7 +114,8 @@ fn trap_does_not_retrigger() {
         )
         .build();
 
-    let mut objects_fixture: ObjectsState = vec![ObjectState {
+    let objects_fixture: Vec<Object> = vec![Object::fixture()];
+    let mut object_state_fixture: ObjectsState = vec![ObjectState {
         triggered: true,
         ..Default::default()
     }];
@@ -118,7 +125,8 @@ fn trap_does_not_retrigger() {
 
     let verdict = lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -132,14 +140,16 @@ fn exit_transitions_walker_to_exiting() {
         .with(11, 10, TerrainProps::new().with_exit(true))
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState::fixture(10, 10, Direction::Right, Activity::Walking);
     let mut lemming = lemming_fixture.clone();
 
     let verdict = lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -162,7 +172,8 @@ fn exit_does_not_trigger_during_fall() {
         .with_non_solid(10, 13, TerrainProps::new().with_exit(true))
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState::fixture(
         10,
@@ -174,7 +185,8 @@ fn exit_does_not_trigger_during_fall() {
 
     let verdict = lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -188,14 +200,16 @@ fn exit_does_not_trigger_during_fall() {
 fn exiting_advances_animation() {
     let mut terrain_fixture = TerrainFixtureBuilder::new(20, 20).build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState::fixture(10, 10, Direction::Right, Activity::Exiting);
     let mut lemming = lemming_fixture.clone();
 
     let verdict = lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -213,7 +227,8 @@ fn exiting_advances_animation() {
 fn exiting_completes_with_exit_verdict() {
     let mut terrain_fixture = TerrainFixtureBuilder::new(20, 20).build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         frame: LemmingAnimation::Exiting.frame_count() - 1,
@@ -223,7 +238,8 @@ fn exiting_completes_with_exit_verdict() {
 
     let verdict = lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -238,7 +254,8 @@ fn lemming_removed_at_bottom() {
     let mut terrain_fixture =
         TerrainFixtureBuilder::new(20, LEVEL_HEIGHT + foot_height + 10).build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState::fixture(
         10,
@@ -250,7 +267,8 @@ fn lemming_removed_at_bottom() {
 
     let verdict = lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 

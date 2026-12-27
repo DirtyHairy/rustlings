@@ -2,6 +2,7 @@ use rustlings::game_data::file::main::MaskSprite;
 
 use crate::{
     scenes::scene_level::audio_event::AudioEvent,
+    scenes::scene_level::simulation::Object,
     scenes::{
         common::{TerrainDiff, TerrainDiffKind},
         scene_level::simulation::{MAX_BASH_DOWN, test::fixture::TerrainFixtureBuilder},
@@ -22,7 +23,8 @@ fn basher_does_nothing_on_plain_frames() {
             .with_row(0, 10, 20, TerrainProps::new())
             .build();
 
-        let mut objects_fixture: ObjectsState = Vec::new();
+        let objects_fixture: Vec<Object> = Vec::new();
+        let mut object_state_fixture: ObjectsState = Vec::new();
 
         let lemming_fixture = LemmingState {
             frame,
@@ -32,7 +34,8 @@ fn basher_does_nothing_on_plain_frames() {
 
         lemming.tick(
             &mut terrain_fixture,
-            &mut objects_fixture,
+            &mut object_state_fixture,
+            &objects_fixture,
             &mut AudioEvent::new(),
         );
 
@@ -54,7 +57,8 @@ fn basher_bashes_on_bash_frames() {
             .with_block(10, 0, 10, 10, TerrainProps::new().with_solid(true))
             .build();
 
-        let mut objects_fixture: ObjectsState = Vec::new();
+        let objects_fixture: Vec<Object> = Vec::new();
+        let mut object_state_fixture: ObjectsState = Vec::new();
 
         let lemming_fixture = LemmingState {
             frame,
@@ -64,7 +68,8 @@ fn basher_bashes_on_bash_frames() {
 
         lemming.tick(
             &mut terrain_fixture,
-            &mut objects_fixture,
+            &mut object_state_fixture,
+            &objects_fixture,
             &mut AudioEvent::new(),
         );
 
@@ -96,7 +101,8 @@ fn basher_mask_orientation_depends_on_direction() {
         .with_row(0, 10, 20, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         frame: 1,
@@ -106,7 +112,8 @@ fn basher_mask_orientation_depends_on_direction() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -128,7 +135,8 @@ fn basher_converts_to_walker_without_block_on_frame_4() {
         .with_row(0, 10, 20, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         frame: 4,
@@ -138,7 +146,8 @@ fn basher_converts_to_walker_without_block_on_frame_4() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -160,7 +169,8 @@ fn basher_does_not_convert_to_walker_without_block_on_frame_20() {
         .with_row(0, 10, 20, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         frame: 20,
@@ -170,7 +180,8 @@ fn basher_does_not_convert_to_walker_without_block_on_frame_20() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -191,7 +202,8 @@ fn basher_moves_on_move_frames() {
             .with_row(0, 10, 20, TerrainProps::new())
             .build();
 
-        let mut objects_fixture: ObjectsState = Vec::new();
+        let objects_fixture: Vec<Object> = Vec::new();
+        let mut object_state_fixture: ObjectsState = Vec::new();
 
         let lemming_fixture = LemmingState {
             frame,
@@ -201,7 +213,8 @@ fn basher_moves_on_move_frames() {
 
         lemming.tick(
             &mut terrain_fixture,
-            &mut objects_fixture,
+            &mut object_state_fixture,
+            &objects_fixture,
             &mut AudioEvent::new(),
         );
 
@@ -223,7 +236,8 @@ fn basher_steps_down_up_to_2_pixels() {
             .with_row(0, 10, 20, TerrainProps::new())
             .build();
 
-        let mut objects_fixture: ObjectsState = Vec::new();
+        let objects_fixture: Vec<Object> = Vec::new();
+        let mut object_state_fixture: ObjectsState = Vec::new();
 
         let lemming_fixture = LemmingState {
             frame: 10,
@@ -238,7 +252,8 @@ fn basher_steps_down_up_to_2_pixels() {
 
         lemming.tick(
             &mut terrain_fixture,
-            &mut objects_fixture,
+            &mut object_state_fixture,
+            &objects_fixture,
             &mut AudioEvent::new(),
         );
 
@@ -260,7 +275,8 @@ fn basher_falls_after_more_than_2_pixels() {
         .with_row(0, 10, 20, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         frame: 10,
@@ -270,7 +286,8 @@ fn basher_falls_after_more_than_2_pixels() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -294,7 +311,8 @@ fn basher_turns_around_and_walks_at_steel() {
         .with(14, 2, TerrainProps::new().with_steel(true))
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         frame: 10,
@@ -304,7 +322,8 @@ fn basher_turns_around_and_walks_at_steel() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -329,7 +348,8 @@ fn right_facing_basher_turns_around_and_walks_at_one_way_left() {
         .with(14, 2, TerrainProps::new().with_one_way_left(true))
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         frame: 10,
@@ -339,7 +359,8 @@ fn right_facing_basher_turns_around_and_walks_at_one_way_left() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -364,7 +385,8 @@ fn right_facing_basher_does_not_turn_around_and_walk_at_one_way_right() {
         .with(14, 2, TerrainProps::new().with_one_way_right(true))
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         frame: 10,
@@ -374,7 +396,8 @@ fn right_facing_basher_does_not_turn_around_and_walk_at_one_way_right() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -396,7 +419,8 @@ fn left_facing_basher_turns_around_and_walks_at_one_way_right() {
         .with(1, 2, TerrainProps::new().with_one_way_right(true))
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         frame: 10,
@@ -406,7 +430,8 @@ fn left_facing_basher_turns_around_and_walks_at_one_way_right() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -431,7 +456,8 @@ fn left_facing_basher_does_not_turn_around_and_walk_at_one_way_left() {
         .with(1, 2, TerrainProps::new().with_one_way_left(true))
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState {
         frame: 10,
@@ -441,7 +467,8 @@ fn left_facing_basher_does_not_turn_around_and_walk_at_one_way_left() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 

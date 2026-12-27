@@ -1,6 +1,8 @@
 use crate::{
     scenes::scene_level::audio_event::AudioEvent,
-    scenes::scene_level::simulation::{JUMP_DISTANCE, test::fixture::TerrainFixtureBuilder},
+    scenes::scene_level::simulation::{
+        JUMP_DISTANCE, Object, test::fixture::TerrainFixtureBuilder,
+    },
     state::{Activity, Direction, LemmingAnimation, LemmingState, ObjectsState, TerrainProps},
 };
 
@@ -13,14 +15,16 @@ fn jumper_continues() {
         .with_col(10, 15, 4, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState::fixture(10, 15, Direction::Right, Activity::Jumping);
     let mut lemming = lemming_fixture.clone();
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -39,14 +43,16 @@ fn jumper_continues_exact() {
         .with_col(10, 15, 3, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState::fixture(10, 15, Direction::Right, Activity::Jumping);
     let mut lemming = lemming_fixture.clone();
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -65,14 +71,16 @@ fn jumper_clears_obstacle() {
         .with_col(10, 15, 2, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState::fixture(10, 15, Direction::Right, Activity::Jumping);
     let mut lemming = lemming_fixture.clone();
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -94,14 +102,16 @@ fn jumper_clears_obstacle_exact() {
         .with_col(10, 15, 1, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = LemmingState::fixture(10, 15, Direction::Right, Activity::Jumping);
     let mut lemming = lemming_fixture.clone();
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -122,7 +132,8 @@ fn jumper_hits_ceiling() {
         .with_col(10, MIN_FOOT_Y as u32 + 1, 3, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture =
         LemmingState::fixture(10, MIN_FOOT_Y + 1, Direction::Right, Activity::Jumping);
@@ -130,7 +141,8 @@ fn jumper_hits_ceiling() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -153,7 +165,8 @@ fn jumper_touches_ceiling() {
         .with_col(10, MIN_FOOT_Y as u32 + 1, 2, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture =
         LemmingState::fixture(10, MIN_FOOT_Y + 1, Direction::Right, Activity::Jumping);
@@ -161,7 +174,8 @@ fn jumper_touches_ceiling() {
 
     lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 

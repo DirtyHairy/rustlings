@@ -1,6 +1,8 @@
 use crate::{
     scenes::scene_level::audio_event::AudioEvent,
-    scenes::scene_level::simulation::{LemmingVerdict, test::fixture::TerrainFixtureBuilder},
+    scenes::scene_level::simulation::{
+        LemmingVerdict, Object, test::fixture::TerrainFixtureBuilder,
+    },
     state::{
         Activity, ActivityStateFloating, Direction, LemmingAnimation, LemmingState, ObjectsState,
         TerrainProps,
@@ -23,14 +25,16 @@ fn floater_at_tick(tick: u32, animation: LemmingAnimation, frame: usize) -> Lemm
 fn floater_pre_umbrella_advances() {
     let mut terrain_fixture = TerrainFixtureBuilder::new(20, 20).build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = floater_at_tick(0, LemmingAnimation::PreUmbrella, 0);
     let mut lemming = lemming_fixture.clone();
 
     let verdict = lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -50,14 +54,16 @@ fn floater_pre_umbrella_advances() {
 fn floater_opens_umbrella() {
     let mut terrain_fixture = TerrainFixtureBuilder::new(20, 20).build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = floater_at_tick(3, LemmingAnimation::PreUmbrella, 3);
     let mut lemming = lemming_fixture.clone();
 
     let verdict = lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -78,14 +84,16 @@ fn floater_opens_umbrella() {
 fn floater_bounces_up() {
     let mut terrain_fixture = TerrainFixtureBuilder::new(20, 20).build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = floater_at_tick(4, LemmingAnimation::Umbrella, 1);
     let mut lemming = lemming_fixture.clone();
 
     let verdict = lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -104,14 +112,16 @@ fn floater_bounces_up() {
 fn floater_hovers() {
     let mut terrain_fixture = TerrainFixtureBuilder::new(20, 20).build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = floater_at_tick(5, LemmingAnimation::Umbrella, 1);
     let mut lemming = lemming_fixture.clone();
 
     let verdict = lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -129,14 +139,16 @@ fn floater_hovers() {
 fn floater_slow_descent() {
     let mut terrain_fixture = TerrainFixtureBuilder::new(20, 20).build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = floater_at_tick(6, LemmingAnimation::Umbrella, 1);
     let mut lemming = lemming_fixture.clone();
 
     let verdict = lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -155,14 +167,16 @@ fn floater_slow_descent() {
 fn floater_steady_descent() {
     let mut terrain_fixture = TerrainFixtureBuilder::new(20, 20).build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = floater_at_tick(8, LemmingAnimation::Umbrella, 0);
     let mut lemming = lemming_fixture.clone();
 
     let verdict = lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 
@@ -184,14 +198,16 @@ fn floater_lands_on_ground() {
         .with(10, 12, TerrainProps::new())
         .build();
 
-    let mut objects_fixture: ObjectsState = Vec::new();
+    let objects_fixture: Vec<Object> = Vec::new();
+    let mut object_state_fixture: ObjectsState = Vec::new();
 
     let lemming_fixture = floater_at_tick(10, LemmingAnimation::Umbrella, 0);
     let mut lemming = lemming_fixture.clone();
 
     let verdict = lemming.tick(
         &mut terrain_fixture,
-        &mut objects_fixture,
+        &mut object_state_fixture,
+        &objects_fixture,
         &mut AudioEvent::new(),
     );
 

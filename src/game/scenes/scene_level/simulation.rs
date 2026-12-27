@@ -37,6 +37,7 @@ struct Object {
     interaction_type: InteractionType,
     animation_start: usize,
     last_frame: usize,
+    trap_sound_effect: u8,
     x: u32,
     y: u32,
 }
@@ -130,6 +131,7 @@ impl Simulation {
                     interaction_type: info.interaction_type,
                     animation_start: info.animation_start,
                     last_frame: info.animation_end.saturating_sub(1),
+                    trap_sound_effect: info.trap_sound_effect as u8,
                     x: o.x as u32,
                     y: o.y as u32,
                 })
@@ -259,7 +261,12 @@ impl Simulation {
         let mut lemmings_rescued: u32 = 0;
 
         state.lemmings.retain_mut(|lemming| {
-            let verdict = lemming.tick(&mut terrain, &mut state.object_state, audio_event);
+            let verdict = lemming.tick(
+                &mut terrain,
+                &mut state.object_state,
+                &self.objects,
+                audio_event,
+            );
 
             if verdict == LemmingVerdict::Exit {
                 lemmings_rescued += 1;
@@ -327,7 +334,8 @@ impl LemmingState {
     fn tick(
         &mut self,
         terrain: &mut Terrain,
-        objects: &mut [ObjectState],
+        object_state: &mut [ObjectState],
+        objects: &[Object],
         audio_event: &mut AudioEvent,
     ) -> LemmingVerdict {
         self.ignore_blocker = false;
@@ -367,7 +375,7 @@ impl LemmingState {
         if let Some(animation) = self.animation
             && verdict != LemmingVerdict::Death
             && (self.y >= (LEVEL_HEIGHT + animation.foot().1) as i32
-                || !self.process_environment(terrain, objects, audio_event))
+                || !self.process_environment(terrain, object_state, objects, audio_event))
         {
             verdict = LemmingVerdict::Death;
         }
@@ -461,7 +469,8 @@ impl LemmingState {
     fn process_environment(
         &mut self,
         terrain: &Terrain,
-        objects: &mut [ObjectState],
+        object_state: &mut [ObjectState],
+        objects: &[Object],
         audio_event: &mut AudioEvent,
     ) -> bool {
         let Some(terrain) = terrain.terrain_at(self.x, self.y) else {
@@ -471,11 +480,14 @@ impl LemmingState {
         let mut keep = true;
 
         if terrain.trap() {
-            let object_state = &mut objects[terrain.object_index() as usize];
+            let object_index = terrain.object_index() as usize;
+            let object_state = &mut object_state[object_index];
 
             if !object_state.triggered {
                 object_state.triggered = true;
                 keep = false;
+
+                audio_event.play_fx(objects[object_index].trap_sound_effect);
             }
         }
 

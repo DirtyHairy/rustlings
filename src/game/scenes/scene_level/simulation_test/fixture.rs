@@ -119,3 +119,17 @@ impl Terrain<'_> {
         sorted
     }
 }
+
+impl Object {
+    pub fn fixture() -> Self {
+        Self {
+            animation_type: AnimationType::Triggered,
+            interaction_type: InteractionType::Trap,
+            animation_start: 0,
+            last_frame: 0,
+            trap_sound_effect: 0,
+            x: 0,
+            y: 0,
+        }
+    }
+}
