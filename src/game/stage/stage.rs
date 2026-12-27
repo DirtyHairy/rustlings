@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Result, anyhow};
 use rustlings::game_data::GameData;
-use rustlings::sdl::{is_main_thread, with_texture_canvas};
+use rustlings::sdl::{force_hide_cursor, is_main_thread, with_texture_canvas};
 use sdl3::event::EventWatch;
 use sdl3::mouse::MouseState;
 use sdl3::pixels::{Color, PixelFormat};
@@ -28,6 +28,7 @@ const MAX_TIMESLICE_EXCESS_MUSEC: u64 = 100000;
 const FRAME_SAFE_BOUNDARY_FRACTION: u64 = 10;
 const USE_FRAME_SYNC_THRESHOLD_MUSEC: u64 = 100000;
 const RENDER_CONFIGRATION_CHECK_INTERVAL_MSEC: u64 = 250;
+const HIDE_CURSOR_INTERVAL_MSEC: u64 = 250;
 
 pub enum StopReason {
     Quit,
@@ -113,6 +114,7 @@ impl<'sdl> Stage<'sdl> {
         let mut last_tick_musec: u64 = 0;
         let mut aggregation_timeout_musec: Option<u64> = None;
         let mut last_render_configuration_check = Instant::now();
+        let mut last_hide_cursor_call = Instant::now();
 
         loop {
             if !self.suspended {
@@ -157,6 +159,15 @@ impl<'sdl> Stage<'sdl> {
                 self.consume_events(&mut render_state, scene, &mut event_collector)?
             {
                 return Ok(stop_reason);
+            }
+
+            if ts_frame_start
+                .saturating_duration_since(last_hide_cursor_call)
+                .as_millis() as u64
+                > HIDE_CURSOR_INTERVAL_MSEC
+            {
+                force_hide_cursor();
+                last_hide_cursor_call = ts_frame_start;
             }
 
             if ts_frame_start
@@ -323,10 +334,12 @@ impl<'sdl> Stage<'sdl> {
                     self.mouse_coordinates_from(render_state, scene, x, y),
                 )),
                 GameEvent::EnterFullscreen => {
+                    force_hide_cursor();
                     scene.set_is_fullscreen(true);
                     self.suspended = false;
                 }
                 GameEvent::LeaveFullscreen => {
+                    force_hide_cursor();
                     scene.set_is_fullscreen(false);
                     self.suspended = false;
                 }
@@ -336,6 +349,9 @@ impl<'sdl> Stage<'sdl> {
                     self.time_offset_musec += self.time_since_reference_musec(now);
                     self.ts_reference = now;
                     self.speed = speed;
+                }
+                GameEvent::FocusGained => {
+                    force_hide_cursor();
                 }
             }
         }

@@ -4,7 +4,7 @@ use anyhow::{Context, Result};
 use rustlings::{
     audio::AudioEngine,
     game_data::{GameData, read_game_data},
-    sdl::{current_refresh_rate, get_canvas_vsync},
+    sdl::{current_refresh_rate, force_hide_cursor, get_canvas_vsync},
 };
 use sdl3::{
     Sdl,
@@ -68,7 +68,7 @@ fn init_sdl(config: &Config) -> Result<(Sdl, Window)> {
     window.show();
     window.raise();
 
-    sdl_context.mouse().show_cursor(false);
+    force_hide_cursor();
 
     Ok((sdl_context, window))
 }

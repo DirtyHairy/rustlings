@@ -45,6 +45,7 @@ pub enum GameEvent {
     MouseUp { x: f32, y: f32, button: MouseButton },
     MouseEnter,
     MouseLeave,
+    FocusGained,
     EnterFullscreen,
     LeaveFullscreen,
     SetSpeed(u32),
@@ -181,6 +182,7 @@ impl EventCollector {
                 WindowEvent::PixelSizeChanged(_, _) => GameEvents::One(GameEvent::Redraw),
                 WindowEvent::MouseEnter => GameEvents::One(GameEvent::MouseEnter),
                 WindowEvent::MouseLeave => GameEvents::One(GameEvent::MouseLeave),
+                WindowEvent::FocusGained => GameEvents::One(GameEvent::FocusGained),
                 _ => GameEvents::None,
             },
             Event::Unknown { type_, .. } if type_ == SDL_EVENT_WINDOW_ENTER_FULLSCREEN.0 => {
