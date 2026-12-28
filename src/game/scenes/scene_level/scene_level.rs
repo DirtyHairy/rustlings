@@ -1,6 +1,7 @@
 use std::{collections::VecDeque, rc::Rc};
 
 use anyhow::Result;
+use rand::RngExt;
 use rustlings::{
     audio::{AudioEngine, EFFECT_ASSIGN_SKILL, EFFECT_STEEL, TUNE_PROGRESSION, TUNE_SPECIAL},
     game_data::{
@@ -331,6 +332,16 @@ impl<'texture_creator, 'audio_engine> Scene<'texture_creator>
                 ..
             } => self.assign_skill(),
 
+            SceneEvent::KeyDown {
+                keycode: Keycode::B,
+                ..
+            } if !self.is_special_level => {
+                self.global_state.current_tune_index =
+                    rand::rng().random_range(0..TUNE_PROGRESSION.len());
+                self.tune = TUNE_PROGRESSION[self.global_state.current_tune_index];
+
+                self.audio_event.restart_tune();
+            }
             SceneEvent::KeyDown {
                 keycode: Keycode::N,
                 ..

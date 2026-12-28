@@ -28,6 +28,7 @@ crossterm = "0.29.0"
 hound = "3.5.1"
 nuked-opl3 = "0.1.0"
 num-traits = "0.2.19"
+rand = "0.10.5"
 sdl3 = "0.20.0"
 strum = { version = "0.28.0", features = ["derive"] }
 strum_macros = "0.28.0"
