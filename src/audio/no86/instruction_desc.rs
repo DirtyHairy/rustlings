@@ -535,7 +535,7 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
         OpWidth::W16,
     ), // 0x4f
     InstructionDesc::new(
-        Opcode::Inc,
+        Opcode::Dec,
         OperandList::Unary(Operand::IReg(IReg::Di)),
         OpWidth::W16,
     ), // 0x50
@@ -631,7 +631,7 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0x5f
     InstructionDesc::new(
         Opcode::Pop,
-        OperandList::Unary(Operand::IReg(IReg::Si)),
+        OperandList::Unary(Operand::IReg(IReg::Di)),
         OpWidth::W16,
     ),
     // 0x60
@@ -1045,7 +1045,7 @@ pub const INSTRUCTIONS: [InstructionDesc; 256] = [
     // 0xd3
     InstructionDesc::new(
         Opcode::Grp2,
-        OperandList::Binary(Operand::ModRM, Operand::GReg(GReg::Cx)),
+        OperandList::Binary(Operand::ModRM, Operand::GRegLsb(GReg::Cx)),
         OpWidth::W16,
     ),
     // 0xd4

@@ -29,7 +29,7 @@ impl AudioEvent {
                 if matches!(audio_setting, AudioSetting::All)
                     && let Err(err) = audio_engine.start_tune(tune)
                 {
-                    println!("failed to start tune: {}", err);
+                    eprintln!("failed to start tune: {}", err);
                 }
 
                 self.tune_playing = true;
@@ -38,11 +38,11 @@ impl AudioEvent {
             StartTuneRequest::Restart => {
                 if self.tune_playing && matches!(audio_setting, AudioSetting::All) {
                     if let Err(err) = audio_engine.stop() {
-                        println!("failed to stop audio: {}", err);
+                        eprintln!("failed to stop audio: {}", err);
                     }
 
                     if let Err(err) = audio_engine.start_tune(tune) {
-                        println!("failed to start tune: {}", err);
+                        eprintln!("failed to start tune: {}", err);
                     }
                 }
 
@@ -55,7 +55,7 @@ impl AudioEvent {
             if !matches!(audio_setting, AudioSetting::None)
                 && let Err(err) = audio_engine.start_fx(fx)
             {
-                println!("failed to play effect: {}", err);
+                eprintln!("failed to play effect: {}", err);
             }
 
             self.play_fx = None;

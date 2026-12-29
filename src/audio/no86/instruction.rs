@@ -170,26 +170,12 @@ impl<B: Bus> Instruction<B> {
                 compile_operand(op, &mut source, desc.width, prefix, modrm, mode_mem)?,
                 AddressingMode::Invalid,
             ),
-            OperandList::Binary(op1, op_mod_mem!()) => (
+            OperandList::Binary(op1, op2 @ op_mod_mem!()) => (
                 compile_operand(op1, &mut source, desc.width, prefix, modrm, None)?,
-                compile_operand(
-                    Operand::ModRM,
-                    &mut source,
-                    desc.width,
-                    prefix,
-                    modrm,
-                    mode_mem,
-                )?,
+                compile_operand(op2, &mut source, desc.width, prefix, modrm, mode_mem)?,
             ),
-            OperandList::Binary(op_mod_mem!(), op2) => (
-                compile_operand(
-                    Operand::ModRM,
-                    &mut source,
-                    desc.width,
-                    prefix,
-                    modrm,
-                    mode_mem,
-                )?,
+            OperandList::Binary(op1 @ op_mod_mem!(), op2) => (
+                compile_operand(op1, &mut source, desc.width, prefix, modrm, mode_mem)?,
                 compile_operand(op2, &mut source, desc.width, prefix, modrm, None)?,
             ),
             OperandList::Binary(op1, op2) => (
@@ -450,7 +436,7 @@ fn compile_modrm_mem<S: ProgramSource>(
 }
 
 fn compile_opcode_fn<B: Bus>(op: Opcode, width: OpWidth) -> Result<OpcodeFn<B>> {
-    macro_rules! generic_with_witdth {
+    macro_rules! generic_with_width {
         ($op:ident) => {
             match width {
                 OpWidth::W8 => execute::$op::<B, u8>,
@@ -482,35 +468,35 @@ fn compile_opcode_fn<B: Bus>(op: Opcode, width: OpWidth) -> Result<OpcodeFn<B>> 
 
     let opcode_fn = match op {
         Opcode::Add => with_width!(add8, add16),
-        Opcode::And => generic_with_witdth!(and),
-        Opcode::Call => generic_with_witdth!(call),
+        Opcode::And => generic_with_width!(and),
+        Opcode::Call => generic_with_width!(call),
         Opcode::Cmp => with_width!(cmp8, cmp16),
         Opcode::Dec => with_width!(dec8, dec16),
-        Opcode::In => generic_with_witdth!(in_op),
+        Opcode::In => generic_with_width!(in_op),
         Opcode::Inc => with_width!(inc8, inc16),
         Opcode::Iret => execute::nop, // IRET is our exit condition, so no need to actually execute it
-        Opcode::Jcxz => generic_with_witdth!(jcxz),
-        Opcode::Jge => generic_with_witdth!(jge),
-        Opcode::Jmp => generic_with_witdth!(jmp),
+        Opcode::Jcxz => generic_with_width!(jcxz),
+        Opcode::Jge => generic_with_width!(jge),
+        Opcode::Jmp => generic_with_width!(jmp),
         Opcode::Jmpa => execute::jmpa,
         Opcode::Jx(flag) => conditional_jump!(jx for flag in [FLAG_POS_C, FLAG_POS_Z, FLAG_POS_S]),
         Opcode::Jnx(flag) => {
             conditional_jump!(jnx for flag in [FLAG_POS_C, FLAG_POS_Z, FLAG_POS_S])
         }
         Opcode::Lea => execute::lea,
-        Opcode::Lods => generic_with_witdth!(lods),
-        Opcode::Mov => generic_with_witdth!(mov),
-        Opcode::Loop => generic_with_witdth!(loop_op),
+        Opcode::Lods => generic_with_width!(lods),
+        Opcode::Mov => generic_with_width!(mov),
+        Opcode::Loop => generic_with_width!(loop_op),
         Opcode::Nop => execute::nop,
-        Opcode::Out => generic_with_witdth!(out),
-        Opcode::Or => generic_with_witdth!(or),
-        Opcode::Pop => generic_with_witdth!(pop),
-        Opcode::Push => generic_with_witdth!(push),
+        Opcode::Out => generic_with_width!(out),
+        Opcode::Or => generic_with_width!(or),
+        Opcode::Pop => generic_with_width!(pop),
+        Opcode::Push => generic_with_width!(push),
         Opcode::Ret => execute::ret,
-        Opcode::Ror => generic_with_witdth!(ror),
+        Opcode::Ror => generic_with_width!(ror),
         Opcode::Sar => with_width!(sar8, sar16),
         Opcode::Sub => with_width!(sub8, sub16),
-        Opcode::Xor => generic_with_witdth!(xor),
+        Opcode::Xor => generic_with_width!(xor),
         Opcode::Grp1 | Opcode::Grp2 | Opcode::Grp4 | Opcode::Grp5 => {
             unreachable!("trying to compile partially decoded group opcode")
         }

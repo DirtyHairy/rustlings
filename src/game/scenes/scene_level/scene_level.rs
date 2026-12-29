@@ -512,7 +512,7 @@ impl<'texture_creator, 'audio_engine> Scene<'texture_creator>
 
         let new_state = if self.fade_controller.fadeout_done() {
             if let Err(err) = self.audio_engine.stop() {
-                println!("failed to stop audio: {}", err);
+                eprintln!("failed to stop audio: {}", err);
             }
 
             GameState {

@@ -1,4 +1,4 @@
-use anyhow::{Ok, Result, bail};
+use anyhow::{Result, bail};
 
 use crate::audio::no86::{
     bus::Bus,
@@ -7,6 +7,7 @@ use crate::audio::no86::{
     state::State86,
 };
 
+const SEGMENT_SIZE: usize = 0x10000;
 const RAM_SIZE: usize = 0x20000;
 const RAM_START: u32 = 0x80000;
 
@@ -49,8 +50,8 @@ pub struct EmuBus<Delegate: IODelegate> {
 
 impl<Delegate: IODelegate> EmuBus<Delegate> {
     pub fn new(data: &[u8], io_delegate: Delegate) -> Result<Self> {
-        if data.len() > RAM_SIZE {
-            bail!("data size exceeds RAM size: {} > {}", data.len(), RAM_SIZE);
+        if data.len() > SEGMENT_SIZE {
+            bail!("data size exceeds segment size: {}", data.len());
         }
 
         let mut ram: Vec<u8> = vec![0; RAM_SIZE];
@@ -60,7 +61,7 @@ impl<Delegate: IODelegate> EmuBus<Delegate> {
             io_delegate,
             ram,
             bus_transactions: 0,
-            decode_cache_ref: vec![Default::default(); 0x10000],
+            decode_cache_ref: vec![Default::default(); SEGMENT_SIZE],
             recycled_decode_indices: Vec::new(),
         })
     }
@@ -93,12 +94,12 @@ impl<Delegate: IODelegate> EmuBus<Delegate> {
             )
         {
             #[cfg(debug_assertions)]
-            println!(
+            eprintln!(
                 "self modifying code found at {:#06x}",
-                phys_addr - RAM_SIZE as u32
+                phys_addr - RAM_START
             );
 
-            self.ivalidate_execution_cache((phys_addr - RAM_START) as u16);
+            self.invalidate_execution_cache((phys_addr - RAM_START) as u16);
         }
 
         if let Some(v) = self.ram.get_mut(phys_addr as usize - RAM_START as usize) {
@@ -106,7 +107,7 @@ impl<Delegate: IODelegate> EmuBus<Delegate> {
         }
     }
 
-    fn ivalidate_execution_cache(&mut self, mut addr: u16) {
+    fn invalidate_execution_cache(&mut self, mut addr: u16) {
         if let DecodeCacheRef::InstructionAt(a) = self.decode_cache_ref[addr as usize] {
             addr = a;
 
@@ -183,7 +184,7 @@ impl<Delegate: IODelegate> Bus for EmuBus<Delegate> {
         }
 
         #[cfg(debug_assertions)]
-        println!("unhandled I/O read from port {:#06x}", port);
+        eprintln!("unhandled I/O read from port {:#06x}", port);
 
         0
     }
@@ -200,7 +201,7 @@ impl<Delegate: IODelegate> Bus for EmuBus<Delegate> {
 
         if !self.io_delegate.write(port, val, self.time_musec()) {
             #[cfg(debug_assertions)]
-            println!("unhandled I/O write {:#04x} to port {:#06x}", val, port);
+            eprintln!("unhandled I/O write {:#04x} to port {:#06x}", val, port);
         }
     }
 
@@ -245,8 +246,9 @@ impl<Delegate: IODelegate> No86<Delegate> {
     }
 
     #[cfg(feature = "no86_trace")]
-    pub fn run(&mut self, ah: u8, al: u8) -> Result<State86> {
+    pub fn run(&mut self, ah: u8, al: u8, instruction_limit: usize) -> Result<State86> {
         let mut state = self.prepare_state(ah, al);
+        let mut instruction_count = 0;
 
         #[cfg(feature = "no86_trace_state")]
         {
@@ -255,7 +257,7 @@ impl<Delegate: IODelegate> No86<Delegate> {
         }
 
         loop {
-            let mut source = DecodeSource::new(&mut self.bus, state);
+            let mut source = DecodeSource::new(&mut self.bus, &mut state);
 
             let ip = source.state.get_ireg(IReg::Ip);
             let (instruction, metadata, _) = Instruction::decode(&mut source)?;
@@ -278,12 +280,19 @@ impl<Delegate: IODelegate> No86<Delegate> {
                 println!("{}", state);
                 println!()
             }
+
+            instruction_count += 1;
+            if instruction_count > instruction_limit {
+                bail!("instruction count exceeded");
+            }
         }
     }
 
     #[cfg(not(feature = "no86_trace"))]
-    pub fn run(&mut self, ah: u8, al: u8) -> Result<State86> {
+    pub fn run(&mut self, ah: u8, al: u8, instruction_limit: usize) -> Result<State86> {
         let mut state = self.prepare_state(ah, al);
+        let mut instruction_count: usize = 0;
+
         loop {
             let mut uncacheable_instruction_slot: Option<Instruction<EmuBus<Delegate>>> = None;
             let instruction = cached_or_decode(
@@ -299,10 +308,15 @@ impl<Delegate: IODelegate> No86<Delegate> {
             }
 
             instruction.execute(&mut state, &mut self.bus);
+
+            instruction_count += 1;
+            if instruction_count > instruction_limit {
+                bail!("instruction count exceeded");
+            }
         }
     }
 
-    pub fn get_io_delegate(&mut self) -> &mut Delegate {
+    pub fn io_delegate(&mut self) -> &mut Delegate {
         &mut self.bus.io_delegate
     }
 
@@ -310,8 +324,10 @@ impl<Delegate: IODelegate> No86<Delegate> {
         let mut state: State86 = Default::default();
 
         state.set_sreg(SReg::Cs, self.cs);
+        state.set_sreg(SReg::Es, self.cs);
+        state.set_sreg(SReg::Ds, self.cs);
         state.set_sreg(SReg::Ss, self.ss);
-        state.set_ireg(IReg::Sp, 0xffff);
+        state.set_ireg(IReg::Sp, 0xfffe);
 
         state.set_greg_msb(GReg::Ax, ah);
         state.set_greg_lsb(GReg::Ax, al);
@@ -331,7 +347,7 @@ fn cached_or_decode<'a, Delegate: IODelegate>(
 ) -> Result<&'a Instruction<EmuBus<Delegate>>> {
     if state.get_sreg(SReg::Cs) != cs {
         #[cfg(debug_assertions)]
-        println!(
+        eprintln!(
             "executing instruction from unexpected segment {:#06x}",
             state.get_sreg(SReg::Cs)
         );
@@ -351,9 +367,9 @@ fn cached_or_decode<'a, Delegate: IODelegate>(
         }
         DecodeCacheRef::InstructionAt(_) => {
             #[cfg(debug_assertions)]
-            println!("overlapping instructions at {:#06x}", ip);
+            eprintln!("overlapping instructions at {:#06x}", ip);
 
-            bus.ivalidate_execution_cache(ip);
+            bus.invalidate_execution_cache(ip);
         }
         DecodeCacheRef::Empty => (),
     }
@@ -372,7 +388,15 @@ fn cached_or_decode<'a, Delegate: IODelegate>(
     bus.decode_cache_ref[ip as usize] = DecodeCacheRef::Instruction { index, len };
 
     for i in 1..len as u16 {
-        bus.decode_cache_ref[ip.wrapping_add(i) as usize] = DecodeCacheRef::InstructionAt(ip);
+        let addr = ip.wrapping_add(i);
+        if !matches!(bus.decode_cache_ref[addr as usize], DecodeCacheRef::Empty) {
+            #[cfg(debug_assertions)]
+            eprintln!("overlapping instructions at {:#06x}", addr);
+
+            bus.invalidate_execution_cache(addr);
+        }
+
+        bus.decode_cache_ref[addr as usize] = DecodeCacheRef::InstructionAt(ip);
     }
     Ok(&decode_cache[index as usize])
 }

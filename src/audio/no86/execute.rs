@@ -94,13 +94,13 @@ impl<B: Bus> LoadStoreTarget<B> for u16 {
 }
 
 pub trait FlagTargetUnary {
-    fn update_flags_psz(&self, state: &mut State86);
+    fn update_flags_psz(&self, state: &mut State86, clear_flags: u16);
 }
 
 impl FlagTargetUnary for u8 {
     #[inline]
-    fn update_flags_psz(&self, state: &mut State86) {
-        state.flags &= !FLAGS_ARITHMETIC;
+    fn update_flags_psz(&self, state: &mut State86, clear_flags: u16) {
+        state.flags &= !clear_flags;
 
         state.flags |= (!self.count_ones() as u16 & 0x01) << FLAG_POS_P;
         state.flags |= ((*self as u16 & 0x80) >> 7) << FLAG_POS_S;
@@ -113,8 +113,8 @@ impl FlagTargetUnary for u8 {
 
 impl FlagTargetUnary for u16 {
     #[inline]
-    fn update_flags_psz(&self, state: &mut State86) {
-        state.flags &= !FLAGS_ARITHMETIC;
+    fn update_flags_psz(&self, state: &mut State86, clear_flags: u16) {
+        state.flags &= !clear_flags;
 
         state.flags |= (!(*self as u8).count_ones() as u16 & 0x01) << FLAG_POS_P;
         state.flags |= ((*self & 0x8000) >> 15) << FLAG_POS_S;
@@ -141,7 +141,7 @@ fn sub8_impl<B: Bus>(
         .wrapping_sub(borrow as u16 & 0x01);
     let res8 = res16 as u8;
 
-    res8.update_flags_psz(state);
+    res8.update_flags_psz(state, FLAGS_ARITHMETIC);
 
     let cf = res16 & 0x0100;
     let of = (((op1 ^ op2) & (op1 ^ res8)) & 0x80) as u16;
@@ -168,7 +168,7 @@ fn sub16_impl<B: Bus>(
         .wrapping_sub(borrow as u32 & 0x01);
     let res16 = res32 as u16;
 
-    res16.update_flags_psz(state);
+    res16.update_flags_psz(state, FLAGS_ARITHMETIC);
 
     let cf = res32 & 0x00010000;
     let of = ((op1 ^ op2) & (op1 ^ res16)) & 0x8000;
@@ -194,7 +194,7 @@ pub fn add8_impl<B: Bus>(
     let res16 = (op1 as u16) + (op2 as u16) + (carry as u16 & 0x01);
     let res8 = res16 as u8;
 
-    res8.update_flags_psz(state);
+    res8.update_flags_psz(state, FLAGS_ARITHMETIC);
 
     let cf = res16 & 0x0100;
     let af = ((op1 ^ op2 ^ res8) & 0x10) as u16;
@@ -219,7 +219,7 @@ pub fn add16_impl<B: Bus>(
     let res32 = (op1 as u32) + (op2 as u32) + (carry as u32 & 0x01);
     let res16 = res32 as u16;
 
-    res16.update_flags_psz(state);
+    res16.update_flags_psz(state, FLAGS_ARITHMETIC);
 
     let cf = res32 & 0x00010000;
     let af = (op1 ^ op2 ^ res16) & 0x10;
@@ -257,11 +257,11 @@ pub fn and<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
 ) {
     let res = T::load(mode1, state, bus) & T::load(mode2, state, bus);
 
-    res.update_flags_psz(state);
+    res.update_flags_psz(state, FLAGS_ARITHMETIC);
     res.store(mode1, state, bus);
 }
 
-pub fn call<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+pub fn call<B: Bus, T: LoadStoreTarget<B> + PrimInt>(
     mode1: &AddressingMode,
     _mode2: &AddressingMode,
     state: &mut State86,
@@ -303,7 +303,7 @@ pub fn dec8<B: Bus>(
     let res = op.wrapping_sub(1);
     res.store(mode1, state, bus);
 
-    u8::update_flags_psz(&res, state);
+    u8::update_flags_psz(&res, state, FLAGS_ARITHMETIC & !FLAG_C);
 
     state.flags |= ((((op ^ res) & 0x10) >> 4) as u16) << FLAG_POS_A;
     state.flags |= (((op & (op ^ res) & 0x80) >> 7) as u16) << FLAG_POS_O;
@@ -319,13 +319,13 @@ pub fn dec16<B: Bus>(
     let res = op.wrapping_sub(1);
     res.store(mode1, state, bus);
 
-    u16::update_flags_psz(&res, state);
+    u16::update_flags_psz(&res, state, FLAGS_ARITHMETIC & !FLAG_C);
 
     state.flags |= (((op ^ res) & 0x10) >> 4) << FLAG_POS_A;
     state.flags |= ((op & (op ^ res) & 0x8000) >> 15) << FLAG_POS_O;
 }
 
-pub fn in_op<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+pub fn in_op<B: Bus, T: LoadStoreTarget<B> + PrimInt>(
     mode1: &AddressingMode,
     mode2: &AddressingMode,
     state: &mut State86,
@@ -345,7 +345,7 @@ pub fn inc8<B: Bus>(
     let res = op.wrapping_add(1);
     res.store(mode1, state, bus);
 
-    u8::update_flags_psz(&res, state);
+    u8::update_flags_psz(&res, state, FLAGS_ARITHMETIC & !FLAG_C);
 
     state.flags |= ((((op ^ res) & 0x10) >> 4) as u16) << FLAG_POS_A;
     state.flags |= (((!op & (op ^ res) & 0x80) >> 7) as u16) << FLAG_POS_O;
@@ -361,13 +361,13 @@ pub fn inc16<B: Bus>(
     let res = op.wrapping_add(1);
     res.store(mode1, state, bus);
 
-    u16::update_flags_psz(&res, state);
+    u16::update_flags_psz(&res, state, FLAGS_ARITHMETIC & !FLAG_C);
 
     state.flags |= (((op ^ res) & 0x10) >> 4) << FLAG_POS_A;
     state.flags |= ((!op & (op ^ res) & 0x8000) >> 15) << FLAG_POS_O;
 }
 
-pub fn jcxz<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+pub fn jcxz<B: Bus, T: LoadStoreTarget<B> + PrimInt>(
     mode1: &AddressingMode,
     mode2: &AddressingMode,
     state: &mut State86,
@@ -378,7 +378,7 @@ pub fn jcxz<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     }
 }
 
-pub fn jge<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+pub fn jge<B: Bus, T: LoadStoreTarget<B> + PrimInt>(
     mode1: &AddressingMode,
     mode2: &AddressingMode,
     state: &mut State86,
@@ -390,7 +390,7 @@ pub fn jge<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
 }
 
 #[inline]
-pub fn jmp<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+pub fn jmp<B: Bus, T: LoadStoreTarget<B> + PrimInt>(
     mode1: &AddressingMode,
     _mode2: &AddressingMode,
     state: &mut State86,
@@ -412,7 +412,7 @@ pub fn jmpa<B: Bus>(
     state.set_ireg(IReg::Ip, ip);
 }
 
-pub fn jnx<const FLAG_POS: u16, B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+pub fn jnx<const FLAG_POS: u16, B: Bus, T: LoadStoreTarget<B> + PrimInt>(
     mode1: &AddressingMode,
     mode2: &AddressingMode,
     state: &mut State86,
@@ -423,7 +423,7 @@ pub fn jnx<const FLAG_POS: u16, B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary 
     }
 }
 
-pub fn jx<const FLAG_POS: u16, B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+pub fn jx<const FLAG_POS: u16, B: Bus, T: LoadStoreTarget<B> + PrimInt>(
     mode1: &AddressingMode,
     mode2: &AddressingMode,
     state: &mut State86,
@@ -443,7 +443,7 @@ pub fn lea<B: Bus>(
     mode2.address(state).1.store(mode1, state, bus);
 }
 
-pub fn lods<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+pub fn lods<B: Bus, T: LoadStoreTarget<B> + PrimInt>(
     mode1: &AddressingMode,
     mode2: &AddressingMode,
     state: &mut State86,
@@ -463,7 +463,7 @@ pub fn lods<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     val.store(mode1, state, bus);
 }
 
-pub fn loop_op<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+pub fn loop_op<B: Bus, T: LoadStoreTarget<B> + PrimInt>(
     mode1: &AddressingMode,
     mode2: &AddressingMode,
     state: &mut State86,
@@ -487,7 +487,7 @@ pub fn nop<B: Bus>(
 ) {
 }
 
-pub fn pop<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+pub fn pop<B: Bus, T: LoadStoreTarget<B> + PrimInt>(
     mode1: &AddressingMode,
     _mode2: &AddressingMode,
     state: &mut State86,
@@ -496,7 +496,7 @@ pub fn pop<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     T::pop(state, bus).store(mode1, state, bus);
 }
 
-pub fn push<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+pub fn push<B: Bus, T: LoadStoreTarget<B> + PrimInt>(
     mode1: &AddressingMode,
     _mode2: &AddressingMode,
     state: &mut State86,
@@ -505,7 +505,7 @@ pub fn push<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     T::load(mode1, state, bus).push(state, bus);
 }
 
-pub fn mov<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+pub fn mov<B: Bus, T: LoadStoreTarget<B> + PrimInt>(
     mode1: &AddressingMode,
     mode2: &AddressingMode,
     state: &mut State86,
@@ -514,7 +514,7 @@ pub fn mov<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     T::load(mode2, state, bus).store(mode1, state, bus);
 }
 
-pub fn out<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
+pub fn out<B: Bus, T: LoadStoreTarget<B> + PrimInt>(
     mode1: &AddressingMode,
     mode2: &AddressingMode,
     state: &mut State86,
@@ -531,7 +531,7 @@ pub fn or<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
 ) {
     let res = T::load(mode1, state, bus) | T::load(mode2, state, bus);
 
-    res.update_flags_psz(state);
+    res.update_flags_psz(state, FLAGS_ARITHMETIC);
     res.store(mode1, state, bus);
 }
 
@@ -545,7 +545,7 @@ pub fn ret<B: Bus>(
     state.set_ireg(IReg::Ip, ip);
 }
 
-pub fn ror<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt + AsPrimitive<u32>>(
+pub fn ror<B: Bus, T: LoadStoreTarget<B> + PrimInt + AsPrimitive<u32>>(
     mode1: &AddressingMode,
     mode2: &AddressingMode,
     state: &mut State86,
@@ -553,8 +553,8 @@ pub fn ror<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt + AsPrimiti
 ) {
     let msb_pos = size_of::<T>() * 8 - 1;
 
-    let op2 = T::load(mode2, state, bus);
-    if op2.is_zero() {
+    let op2 = u8::load(mode2, state, bus);
+    if op2 == 0 {
         return;
     }
 
@@ -583,12 +583,12 @@ pub fn sar8<B: Bus>(
     }
 
     let op1 = u8::load(mode1, state, bus) as i8;
-    let res = (op1 >> op2) as u8;
+    let res = (op1 >> op2.min(7)) as u8;
     res.store(mode1, state, bus);
 
     let cf = ((op1 >> (op2 - 1).min(7)) & 0x01) as u16;
 
-    res.update_flags_psz(state);
+    res.update_flags_psz(state, FLAGS_ARITHMETIC);
     state.flags |= cf << FLAG_POS_C;
 }
 
@@ -598,18 +598,18 @@ pub fn sar16<B: Bus>(
     state: &mut State86,
     bus: &mut B,
 ) {
-    let op2 = u16::load(mode2, state, bus);
+    let op2 = u8::load(mode2, state, bus);
     if op2 == 0 {
         return;
     }
 
     let op1 = u16::load(mode1, state, bus) as i16;
-    let res = (op1 >> op2) as u16;
+    let res = (op1 >> op2.min(15)) as u16;
     res.store(mode1, state, bus);
 
     let cf = ((op1 >> (op2 - 1).min(15)) & 0x01) as u16;
 
-    res.update_flags_psz(state);
+    res.update_flags_psz(state, FLAGS_ARITHMETIC);
     state.flags |= cf << FLAG_POS_C;
 }
 
@@ -641,6 +641,6 @@ pub fn xor<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
 ) {
     let res = T::load(mode1, state, bus) ^ T::load(mode2, state, bus);
 
-    res.update_flags_psz(state);
+    res.update_flags_psz(state, FLAGS_ARITHMETIC);
     res.store(mode1, state, bus);
 }

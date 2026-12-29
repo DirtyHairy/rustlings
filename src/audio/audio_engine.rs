@@ -49,19 +49,19 @@ impl AudioCallback<i16> for SoundImageCallback {
             self.samples[0..requested].fill(0);
 
             if let Err(err) = stream.pause() {
-                println!("failed to pause stream: {}", err);
+                eprintln!("failed to pause stream: {}", err);
             }
         } else {
             if let Err(err) = self
                 .sound_image
                 .generate_samples(&mut self.samples[0..requested])
             {
-                println!("failed to render audio: {}", err);
+                eprintln!("failed to render audio: {}", err);
             }
         }
 
         if let Err(err) = stream.put_data_i16(&self.samples[0..requested]) {
-            println!("failed to enqueue samples: {}", err);
+            eprintln!("failed to enqueue samples: {}", err);
         }
     }
 }
@@ -98,13 +98,13 @@ impl AudioEngine {
         {
             Ok(sound_image) => sound_image,
             Err(err) => {
-                println!("failed to load soundimage: {}", err);
+                eprintln!("failed to load soundimage: {}", err);
                 return fallback;
             }
         };
 
         if let Err(err) = sound_image.init() {
-            println!("soundimage failed to intialize: {}", err);
+            eprintln!("soundimage failed to initialize: {}", err);
             return fallback;
         }
 
@@ -122,7 +122,7 @@ impl AudioEngine {
         {
             Ok(stream) => stream,
             Err(err) => {
-                println!("failed to initialize audio: {}", err);
+                eprintln!("failed to initialize audio: {}", err);
                 return fallback;
             }
         };

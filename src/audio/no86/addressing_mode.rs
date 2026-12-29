@@ -12,10 +12,9 @@ pub enum BaseReg {
 
 impl BaseReg {
     fn get(self, state: &State86) -> u16 {
-        if matches!(self, Self::Bx) {
-            state.get_greg(GReg::Bx)
-        } else {
-            state.get_ireg(IReg::Bp)
+        match self {
+            Self::Bx => state.get_greg(GReg::Bx),
+            Self::Bp => state.get_ireg(IReg::Bp),
         }
     }
 
@@ -106,10 +105,10 @@ impl AddressingMode {
     }
 
     pub fn load8<B: Bus>(&self, state: &State86, bus: &mut B) -> u8 {
-        match self {
-            &Self::GRegMsb(r) => state.get_greg_msb(r),
-            &Self::GRegLsb(r) => state.get_greg_lsb(r),
-            &Self::Immediate { val } => val as u8,
+        match *self {
+            Self::GRegMsb(r) => state.get_greg_msb(r),
+            Self::GRegLsb(r) => state.get_greg_lsb(r),
+            Self::Immediate { val } => val as u8,
             Self::GReg(_) | Self::IReg(_) | Self::SReg(_) | Self::Invalid => {
                 unreachable!("invalid addressing mode {} for 8 bit load", self)
             }
@@ -121,11 +120,11 @@ impl AddressingMode {
     }
 
     pub fn load16<B: Bus>(&self, state: &State86, bus: &mut B) -> u16 {
-        match self {
-            &Self::GReg(r) => state.get_greg(r),
-            &Self::IReg(r) => state.get_ireg(r),
-            &Self::SReg(r) => state.get_sreg(r),
-            &Self::Immediate { val } => val,
+        match *self {
+            Self::GReg(r) => state.get_greg(r),
+            Self::IReg(r) => state.get_ireg(r),
+            Self::SReg(r) => state.get_sreg(r),
+            Self::Immediate { val } => val,
             Self::GRegMsb(_) | Self::GRegLsb(_) | Self::Invalid => {
                 unreachable!("invalid addressing mode {} for 16 bit load", self)
             }
@@ -137,9 +136,9 @@ impl AddressingMode {
     }
 
     pub fn store8<B: Bus>(&self, state: &mut State86, bus: &mut B, val: u8) {
-        match self {
-            &Self::GRegMsb(r) => state.set_greg_msb(r, val),
-            &Self::GRegLsb(r) => state.set_greg_lsb(r, val),
+        match *self {
+            Self::GRegMsb(r) => state.set_greg_msb(r, val),
+            Self::GRegLsb(r) => state.set_greg_lsb(r, val),
             Self::GReg(_)
             | Self::IReg(_)
             | Self::SReg(_)
@@ -155,12 +154,12 @@ impl AddressingMode {
     }
 
     pub fn store16<B: Bus>(&self, state: &mut State86, bus: &mut B, val: u16) {
-        match self {
-            &Self::GReg(r) => state.set_greg(r, val),
-            &Self::IReg(r) => state.set_ireg(r, val),
-            &Self::SReg(r) => state.set_sreg(r, val),
+        match *self {
+            Self::GReg(r) => state.set_greg(r, val),
+            Self::IReg(r) => state.set_ireg(r, val),
+            Self::SReg(r) => state.set_sreg(r, val),
             Self::GRegMsb(_) | Self::GRegLsb(_) | Self::Immediate { .. } | Self::Invalid => {
-                unreachable!("invalid addressing mode {} for 16 bit srore", self)
+                unreachable!("invalid addressing mode {} for 16 bit store", self)
             }
             _ => {
                 let (seg, addr) = self.address(state);

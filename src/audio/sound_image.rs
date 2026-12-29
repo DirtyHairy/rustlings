@@ -11,19 +11,21 @@ const SOUNDIMAGE_CMD_SET_FX: u8 = 4;
 
 const TIME_PER_TICK_NSEC: u64 = 1000000000 / 70;
 
-struct AdLibIODelgate {
+const INSTRUCTION_LIMIT: usize = 10000000;
+
+struct AdLibIODelegate {
     opl3: Opl3Device,
     last_time_musec: u64,
 }
 
 pub struct SoundImageAdlib {
-    emulator: No86<AdLibIODelgate>,
+    emulator: No86<AdLibIODelegate>,
 
     acc_nsec: u64,
     nsec_per_sample: u64,
 }
 
-impl AdLibIODelgate {
+impl AdLibIODelegate {
     fn new(sample_rate: u32) -> Self {
         Self {
             opl3: Opl3Device::new(sample_rate),
@@ -39,7 +41,7 @@ impl AdLibIODelgate {
     }
 }
 
-impl IODelegate for AdLibIODelgate {
+impl IODelegate for AdLibIODelegate {
     fn read(&mut self, port: u16, time_musec: u64) -> Option<u8> {
         match port {
             0x388 => {
@@ -70,7 +72,7 @@ impl IODelegate for AdLibIODelgate {
 
 impl SoundImageAdlib {
     pub fn new(sound_image: &[u8], sample_rate: u32) -> Result<Self> {
-        let emulator = No86::new(sound_image, AdLibIODelgate::new(sample_rate))?;
+        let emulator = No86::new(sound_image, AdLibIODelegate::new(sample_rate))?;
         let nsec_per_sample = 1000000000 / (sample_rate as u64);
 
         Ok(Self {
@@ -124,7 +126,7 @@ impl SoundImageAdlib {
             let last_sample = next_sample + samples_to_generate;
 
             self.emulator
-                .get_io_delegate()
+                .io_delegate()
                 .opl3
                 .generate_samples(&mut buf[next_sample..last_sample])?;
 
@@ -141,7 +143,7 @@ impl SoundImageAdlib {
     }
 
     fn run(&mut self, command: u8, arg: u8) -> Result<u8> {
-        let state = self.emulator.run(command, arg)?;
+        let state = self.emulator.run(command, arg, INSTRUCTION_LIMIT)?;
 
         Ok(state.get_greg_lsb(super::no86::GReg::Ax))
     }
