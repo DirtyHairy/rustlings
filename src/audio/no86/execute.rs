@@ -644,3 +644,7 @@ pub fn xor<B: Bus, T: LoadStoreTarget<B> + FlagTargetUnary + PrimInt>(
     res.update_flags_psz(state, FLAGS_ARITHMETIC);
     res.store(mode1, state, bus);
 }
+
+#[path = "./execute_test.rs"]
+#[cfg(test)]
+mod test;
