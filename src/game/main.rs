@@ -13,10 +13,7 @@ mod state;
 mod timing;
 
 fn validate_render_driver(render_driver: &str) -> bool {
-    if sdl3::render::drivers()
-        .find(|s| s == render_driver)
-        .is_some()
-    {
+    if sdl3::render::drivers().any(|s| s == render_driver) {
         return true;
     }
 
