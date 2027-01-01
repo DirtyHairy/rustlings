@@ -5,9 +5,6 @@ as a drop-in replacement for the original DOS executable with pixel-exact
 physics and high-quality upscaled graphics rendered at the native screen refresh
 rate.
 
-The only missing feature at this point is audio; other than that, the game
-is fully playable and working.
-
 Graphics make heavy use of GPU rendering. SDL software rendering works, but
 expect a hefty CPU load without acceleration. With acceleration, CPU load is
 minimal (as it should be for something that ran on a 80286 😛).
@@ -82,6 +79,7 @@ of the original.
 - **Shift**: hold to emulate right mouse button
 - **Escape**: exit level early
 - **p**: pause
+- **b / n / m**: switch to random / next / previous tune (does nothing on levels with a dedicated tune)
 - **meta space**: hold to run at 4x speed
 - **shift space**: step single frame in pause mode
 
