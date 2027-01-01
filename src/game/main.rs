@@ -1,3 +1,5 @@
+#![windows_subsystem = "windows"]
+
 use anyhow::{Result, bail};
 use clap::{Arg, ArgAction, Command};
 
@@ -28,6 +30,12 @@ fn validate_render_driver(render_driver: &str) -> bool {
 }
 
 fn main() -> Result<()> {
+    #[cfg(windows)]
+    unsafe {
+        use windows_sys::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole};
+        AttachConsole(ATTACH_PARENT_PROCESS);
+    }
+
     let command = Command::new("rustlings")
         .about("rustlings is a replacement engine for Lemmings / DOS")
         .version(env!("CARGO_PKG_VERSION"))

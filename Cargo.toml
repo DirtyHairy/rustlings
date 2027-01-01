@@ -33,6 +33,9 @@ sdl3 = "0.20.0"
 strum = { version = "0.28.0", features = ["derive"] }
 strum_macros = "0.28.0"
 
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101", features = ["Win32_System_Console"] }
+
 [profile.dev]
 opt-level = 1
 
