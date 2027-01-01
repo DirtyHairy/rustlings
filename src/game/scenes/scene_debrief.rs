@@ -82,6 +82,10 @@ impl<'texture_creator> SceneDebrief<'texture_creator> {
         self.global_state.last_saved_percent >= self.level_parameters.percent_required()
     }
 
+    fn game_complete(&self) -> bool {
+        self.level_solved() && self.global_state.current_level == NUM_LEVELS - 1
+    }
+
     fn next_level(&self) -> usize {
         (self.global_state.current_level + 1) % NUM_LEVELS
     }
@@ -96,7 +100,12 @@ impl<'texture_creator> SceneDebrief<'texture_creator> {
         U: RenderTarget,
     {
         let mut text_grid = TextGrid::new(WIDTH, HEIGHT, game_data, texture_creator)?;
-        self.write_debrief(&mut text_grid);
+
+        if self.game_complete() {
+            self.write_victory_message(&mut text_grid);
+        } else {
+            self.write_debrief(&mut text_grid);
+        }
 
         with_texture_canvas(canvas, &mut self.texture_screen, |canvas| {
             draw_background(0, game_data, texture_creator, canvas)?;
@@ -171,6 +180,16 @@ impl<'texture_creator> SceneDebrief<'texture_creator> {
 
         text_grid.write(3, 19, "Press right mouse button for menu");
     }
+
+    fn write_victory_message(&self, text_grid: &mut TextGrid) {
+        text_grid.write(11, 3, "Congratulations!");
+        text_grid.write(0, 8, "Everybody here at DMA Design salutes you");
+        text_grid.write(0, 9, " as a MASTER Lemmings player. Not many");
+        text_grid.write(0, 10, "people will complete the Mayhem levels,");
+        text_grid.write(0, 11, "   you are definitely one of the elite");
+        text_grid.write(0, 17, " Now hold your breath for the data disk");
+        text_grid.write(5, 19, "Press mouse button to continue");
+    }
 }
 
 impl<'texture_creator> Scene<'texture_creator> for SceneDebrief<'texture_creator> {
@@ -210,7 +229,11 @@ impl<'texture_creator> Scene<'texture_creator> for SceneDebrief<'texture_creator
             }
             | SceneEvent::MouseDown(MouseButton::Left, _) => {
                 self.fade_controller.start_fadeout();
-                self.state.choice = Some(ChoiceDebrief::Continue);
+                self.state.choice = Some(if self.game_complete() {
+                    ChoiceDebrief::MainScreen
+                } else {
+                    ChoiceDebrief::Continue
+                });
             }
             SceneEvent::KeyDown {
                 keycode: Keycode::Escape,
